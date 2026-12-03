@@ -184,6 +184,7 @@ test.describe("Finitions de l'interface", () => {
   test("le choix du thème : le fond de l'option choisie glisse", async ({ page }) => {
     await seConnecter(page, COMPTES.eleveA, /\/eleve/);
     await page.goto("/compte");
+    await page.getByRole("heading", { name: "Apparence et sons" }).click();
     const groupe = page.getByRole("radiogroup", { name: "Thème" });
     await expect(groupe).toHaveClass(/avec-indicateur/);
     const indicateur = groupe.locator(".indicateur-glissant");

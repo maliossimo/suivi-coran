@@ -22,6 +22,23 @@ export function CarteCoran({
       <h2 id="carte-coran-titre">Carte du Coran</h2>
       <p className="carte-graphique-sous">Les 114 sourates, de Al-Fatiha à An-Nas.</p>
 
+      <div
+        className="carte-proportions"
+        role="img"
+        aria-label={`${carte.compte.maitrisee} sourates maîtrisées sur ${carte.cases.length}`}
+      >
+        {ORDRE.map((etat) =>
+          carte.compte[etat] > 0 ? (
+            <span
+              key={etat}
+              className={`carte-${etat}`}
+              style={{ flexGrow: carte.compte[etat] }}
+              aria-hidden="true"
+            />
+          ) : null,
+        )}
+      </div>
+
       <ul className="carte-legende">
         {ORDRE.map((etat) => (
           <li key={etat}>

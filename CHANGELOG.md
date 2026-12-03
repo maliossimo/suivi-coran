@@ -9,6 +9,16 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.78.0] — 2026-12-03
+
+### Changé
+
+- « Mon compte » plus court : « Apparence et sons » et « Mot de passe » sont repliés ; l'adresse e-mail du profil tient mieux dans la carte.
+- Fiche du mois : les mois passés ont aussi leurs semaines repliées (le résumé de chaque semaine reste visible).
+- Carte du Coran : barre des proportions et légende en pastilles avec le nombre de sourates par état.
+- Thème : même relief sur toutes les cartes, avec un fin reflet en haut en thème sombre.
+- Retour au toucher : léger enfoncement des boutons et des onglets, et un tic de vibration (réglable) au toucher d'un onglet du menu.
+
 ## [1.77.0] — 2026-12-03
 
 ### Changé
