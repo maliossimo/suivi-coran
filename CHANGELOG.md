@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.77.0] — 2026-12-03
+
+### Changé
+
+- Menu du bas (téléphone) : barre flottante arrondie, détachée des bords, avec les libellés et l'arche du Coran au centre.
+
 ## [1.76.0] — 2026-11-24
 
 ### Ajouté

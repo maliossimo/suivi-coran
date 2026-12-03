@@ -18292,3 +18292,35 @@ html[data-ouverture="court"] main > :nth-child(-n + 8) {
 .acquis-liste li.acquis-edition .acquis-liste-actions {
   justify-content: flex-end;
 }
+
+/* ---------- Barre du bas flottante (1.77) : capsule arrondie détachée des bords ---------- */
+@media (max-width: 760px) {
+  .nav-espace {
+    left: 12px;
+    right: 12px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 5px 6px;
+    border: 1px solid rgba(201, 162, 74, 0.5);
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--nav-fond) 90%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.28),
+      0 0 0 1px rgba(0, 0, 0, 0.05);
+  }
+  /* Plus de frise ni de fondu au-dessus : la capsule se suffit. */
+  .nav-espace::before,
+  .nav-espace::after {
+    display: none;
+  }
+  .espace {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+  .coran-lecteur {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  html[data-nav-cachee] .nav-espace {
+    transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
+  }
+}
