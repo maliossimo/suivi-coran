@@ -18324,3 +18324,139 @@ html[data-ouverture="court"] main > :nth-child(-n + 8) {
     transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
   }
 }
+
+/* ---------- 1.78 : « Mon compte » plus court, carte du Coran plus lisible, thème plus homogène ---------- */
+/* Profil : l'adresse e-mail tient sur une ligne le plus souvent, sinon elle se coupe sans casser le mot. */
+.carte-compte .carte-compte-email {
+  font-size: var(--t-s);
+  word-break: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.carte-compte .profil-compte-identite h1 {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+/* Groupes repliables : un titre, une ligne d'aide, une flèche. */
+.carte-compte-pliable {
+  border-radius: 18px;
+  background: var(--carte);
+  border: 1px solid var(--ligne);
+  box-shadow: var(--ombre);
+}
+.carte-compte-pliable > summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "icone titre fleche"
+    "icone aide fleche";
+  align-items: center;
+  column-gap: 14px;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+  min-height: 56px;
+}
+.carte-compte-pliable > summary::-webkit-details-marker {
+  display: none;
+}
+.carte-compte-pliable > summary > svg {
+  grid-area: icone;
+  color: var(--vert-texte);
+}
+.carte-compte-pliable > summary > h2 {
+  grid-area: titre;
+  margin: 0;
+  font-size: var(--t-l);
+}
+.carte-compte-pliable > summary > small {
+  grid-area: aide;
+  color: var(--texte-doux);
+  font-size: var(--t-s);
+}
+.carte-compte-pliable > summary::after {
+  content: "›";
+  grid-area: fleche;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--texte-doux);
+  transition: transform 0.18s ease;
+}
+.carte-compte-pliable[open] > summary::after {
+  transform: rotate(90deg);
+}
+.carte-compte-pliable-corps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 20px 20px;
+}
+.carte-compte-pliable-corps h3 {
+  margin: 4px 0 0;
+}
+
+/* Carte du Coran : barre des proportions au-dessus de la légende, légende en pastilles. */
+.carte-proportions {
+  display: flex;
+  height: 10px;
+  gap: 2px;
+  margin: 4px 0 2px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.carte-proportions > span {
+  min-width: 6px;
+  border-radius: 999px;
+}
+.carte-proportions > .carte-en_cours {
+  background: #7fb39b;
+}
+.carte-legende {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.carte-legende li {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  justify-content: space-between;
+}
+.carte-legende li b {
+  font-size: var(--t-l);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thème : même relief sur toutes les cartes, avec un fin reflet en haut dans les thèmes sombres. */
+:where(:root[data-theme="sombre"], :root[data-theme="tres-sombre"])
+  :is(.carte-compte-section, .carte-compte-pliable, .carte-graphique, .semaine) {
+  box-shadow:
+    var(--ombre),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme="clair"]))
+    :is(.carte-compte-section, .carte-compte-pliable, .carte-graphique, .semaine) {
+    box-shadow:
+      var(--ombre),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+}
+
+/* Retour au toucher : un léger enfoncement des boutons et des onglets (sauf mouvement réduit). */
+@media (prefers-reduced-motion: no-preference) {
+  .bouton,
+  .bouton-secondaire,
+  .nav-onglet,
+  .onglet,
+  .carte-compte-pliable > summary {
+    transition: transform 0.12s ease;
+  }
+  .bouton:active,
+  .bouton-secondaire:active,
+  .nav-onglet:active,
+  .onglet:active {
+    transform: scale(0.97);
+  }
+}
