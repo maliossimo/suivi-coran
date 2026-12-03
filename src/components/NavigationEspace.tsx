@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Feuille } from "./Feuille";
 import { CHOIX, useChoix } from "./RetenirChoix";
+import { retourSensoriel } from "./retourSensoriel";
 import {
   IconeClasse,
   IconeCompte,
@@ -228,7 +229,15 @@ export function NavigationEspace({
   const indexActif = ongletActif ? position(ongletActif) : -1;
   const plusActif = Boolean(ongletActif?.secondaire);
   return (
-    <nav className="nav-espace" aria-label="Navigation principale" ref={nav}>
+    <nav
+      className="nav-espace"
+      aria-label="Navigation principale"
+      ref={nav}
+      onPointerDown={(e) => {
+        // Un très léger tic au toucher d'un onglet (réglable dans « Mon compte »).
+        if ((e.target as Element).closest("a.nav-onglet, button.nav-onglet")) retourSensoriel("toucher");
+      }}
+    >
       <span className="nav-pastille" ref={pastille} aria-hidden="true" />
       {/* Téléphone : une vague de lumière dorée ondule au-dessus de la barre, des étincelles y brillent. */}
       <svg className="nav-vague" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">

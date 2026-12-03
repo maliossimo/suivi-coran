@@ -1,4 +1,4 @@
-import { Building2, CalendarHeart, UsersRound } from "lucide-react";
+import { Building2, CalendarHeart, KeyRound, Palette, UsersRound } from "lucide-react";
 import { actionDeconnexion } from "@/app/actions/auth";
 import { actionBasculer } from "@/app/actions/comptesLies";
 import Link from "next/link";
@@ -117,23 +117,31 @@ export default async function PageCompte() {
           </section>
         ) : null}
 
-        <section className="carte-compte-section">
-          <h2>Apparence</h2>
-          <ReglageApparence />
-          <p className="carte-graphique-sous">Réglage propre à ce téléphone.</p>
-        </section>
+        <details className="carte-compte-pliable">
+          <summary>
+            <Palette size={20} aria-hidden="true" />
+            <h2>Apparence et sons</h2>
+            <small>Thème, taille du texte, vibrations</small>
+          </summary>
+          <div className="carte-compte-pliable-corps">
+            <h3>Apparence</h3>
+            <ReglageApparence />
+            <h3>Sons et vibrations</h3>
+            <ReglageRetours />
+            <p className="carte-graphique-sous">Réglages propres à ce téléphone.</p>
+          </div>
+        </details>
 
-        <section className="carte-compte-section">
-          <h2>Sons et vibrations</h2>
-          <ReglageRetours />
-          <p className="carte-graphique-sous">Réglage propre à ce téléphone.</p>
-        </section>
-
-        <section className="carte-compte-section">
-          <h2>Mot de passe</h2>
-          <p className="carte-compte-aide">10 caractères minimum.</p>
-          <FormulaireMotDePasse />
-        </section>
+        <details className="carte-compte-pliable">
+          <summary>
+            <KeyRound size={20} aria-hidden="true" />
+            <h2>Mot de passe</h2>
+            <small>10 caractères minimum</small>
+          </summary>
+          <div className="carte-compte-pliable-corps">
+            <FormulaireMotDePasse />
+          </div>
+        </details>
 
         <section className="carte-compte-section">
           <h2>Déconnexion</h2>

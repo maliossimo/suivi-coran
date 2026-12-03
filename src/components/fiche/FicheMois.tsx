@@ -257,8 +257,9 @@ export function FicheMois({
               />
             </>
           );
-          // Mois en cours : seule la semaine actuelle est ouverte, les autres se déplient d'un geste.
-          if (semaineCourante !== null && semaine.numero !== semaineCourante) {
+          // Mois en cours : seule la semaine actuelle est ouverte ; mois passé : toutes sont repliées
+          // (le résumé de chaque semaine reste visible). Les autres se déplient d'un geste.
+          if (!aVenir && semaine.numero !== semaineCourante) {
             return (
               <details key={semaine.numero} className="semaine semaine-pliable">
                 <summary className="semaine-entete">{entete}</summary>
