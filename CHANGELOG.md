@@ -9,6 +9,14 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.79.0] — 2026-12-04
+
+### Changé
+
+- Barre du bas : un peu moins haute, onglet choisi mis en valeur par une capsule dorée douce (le Coran garde son arche).
+- Lecteur du Coran : fond plein et plus haut, il ne touche plus la barre ni l'arche.
+- Couleur du système (barre d'état et barre de navigation Android) accordée au fond de l'appli, pour supprimer la bande verte sous la barre flottante.
+
 ## [1.78.0] — 2026-12-03
 
 ### Changé
