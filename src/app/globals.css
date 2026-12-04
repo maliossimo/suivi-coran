@@ -18460,3 +18460,40 @@ html[data-ouverture="court"] main > :nth-child(-n + 8) {
     transform: scale(0.97);
   }
 }
+
+/* ---------- 1.79 : barre du bas plus basse, lecteur détaché, onglet actif en capsule ---------- */
+@media (max-width: 760px) {
+  .nav-espace {
+    padding: 4px 6px;
+  }
+  .nav-espace .nav-onglet,
+  .nav-espace .nav-plus {
+    height: 58px;
+    gap: 1px;
+  }
+  .nav-espace .nav-onglet .nav-ar,
+  .nav-espace .nav-plus .nav-ar {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  /* Onglet choisi : une capsule dorée très douce derrière l'icône et les noms (le Coran garde son arche). */
+  .nav-espace .nav-onglet:not(.nav-mihrab)[aria-current="page"],
+  .nav-espace .nav-plus[data-actif] {
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--nav-or) 16%, transparent);
+  }
+  .nav-espace .nav-onglet:not(.nav-mihrab)[aria-current="page"]::before,
+  .nav-espace .nav-plus[data-actif]::before {
+    display: none;
+  }
+  /* Lecteur du Coran : fond plein, et assez haut pour ne toucher ni la barre ni l'arche du Coran. */
+  .coran-lecteur {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    background: var(--carte);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .espace-coran {
+    padding-bottom: calc(284px + env(safe-area-inset-bottom));
+  }
+}

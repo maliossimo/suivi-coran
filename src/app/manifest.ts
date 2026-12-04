@@ -17,7 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // Fond sombre de l'écran de démarrage d'Android : l'ouverture de l'appli part de ce même fond,
     // puis le vert s'élargit depuis le logo (voir .ouverture dans globals.css).
     background_color: "#0E1613",
-    theme_color: "#174D3B",
+    theme_color: "#0E1613",
     // Permet au site de savoir si l'appli est déjà installée sur le téléphone (Chrome Android).
     related_applications: [
       { platform: "webapp", url: `${envPublic.NEXT_PUBLIC_SITE_URL}/manifest.webmanifest` },
