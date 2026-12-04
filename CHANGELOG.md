@@ -9,6 +9,20 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.80.0] — 2026-12-04
+
+### Changé
+
+- Transitions entre pages : l'ancienne page s'efface avant que la nouvelle n'apparaisse (plus de double image).
+- « Tirer pour rafraîchir » : la page descend d'un cran, l'étoile pleine se pose dans l'espace libéré, avec un anneau de progression et un tic de vibration au seuil.
+- Tableau de bord admin : le pourcentage de l'anneau et les chiffres et dates du graphique sont plus grands.
+
+### Corrigé
+
+- Barre du bas : le rectangle pâle derrière l'arche du Coran a disparu.
+- En-tête compact : le sous-titre ne touche plus le fil doré.
+- Titre du mois : la ligne des mois hégiriens reste sur une ligne, la carte ne saute plus.
+
 ## [1.79.1] — 2026-12-04
 
 ### Corrigé
