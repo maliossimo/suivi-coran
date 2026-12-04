@@ -9,6 +9,13 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.79.1] — 2026-12-04
+
+### Corrigé
+
+- Lecteur du Coran : encore un peu plus haut, l'arche du bouton « Coran » ne le touche plus.
+- Menu du bas flottant : un fondu sous la capsule empêche le texte de dépasser en bas de l'écran.
+
 ## [1.79.0] — 2026-12-04
 
 ### Changé
