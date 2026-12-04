@@ -23,8 +23,8 @@ function libelle(date: string): string {
 /** Séances saisies par semaine (jusqu'à 12 semaines), avec le nombre d'élèves actifs. */
 export function GraphiqueUsage({ semaines }: { semaines: SemaineUsage[] }) {
   const L = 600;
-  const H = 200;
-  const marge = { haut: 18, droite: 8, bas: 26, gauche: 8 };
+  const H = 230;
+  const marge = { haut: 30, droite: 8, bas: 40, gauche: 8 };
   const max = Math.max(1, ...semaines.map((s) => s.seances));
   const pas = (L - marge.gauche - marge.droite) / semaines.length;
   const largeur = Math.min(56, pas * 0.62);
@@ -57,16 +57,16 @@ export function GraphiqueUsage({ semaines }: { semaines: SemaineUsage[] }) {
             {s.seances ? (
               <text
                 x={x + largeur / 2}
-                y={base - h(s.seances) - 5}
+                y={base - h(s.seances) - 7}
                 textAnchor="middle"
-                fontSize="11"
+                fontSize="20"
                 fill="#4a544f"
               >
                 {s.seances}
               </text>
             ) : null}
             {semaines.length <= 6 || i % 2 === semaines.length % 2 || courante ? (
-              <text x={x + largeur / 2} y={H - 8} textAnchor="middle" fontSize="10.5" fill="#7a827d">
+              <text x={x + largeur / 2} y={H - 10} textAnchor="middle" fontSize="19" fill="#7a827d">
                 {libelle(s.debut)}
               </text>
             ) : null}

@@ -18524,3 +18524,111 @@ html[data-ouverture="court"] main > :nth-child(-n + 8) {
     opacity: 0;
   }
 }
+
+/* ---------- 1.80 : transitions nettes, étoile « tirer pour rafraîchir », textes lisibles ---------- */
+/* Transition entre pages : l'ancienne page s'efface vite, la nouvelle apparaît ensuite (plus de double image). */
+::view-transition-old(root) {
+  animation: 90ms ease-in both transition-sortie;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: 170ms ease-out 70ms both transition-entree;
+  mix-blend-mode: normal;
+}
+@keyframes transition-sortie {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes transition-entree {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Niche lumineuse derrière l'onglet choisi : remplacée par la capsule (et l'arche du Coran). */
+.nav-espace .nav-pastille {
+  display: none !important;
+}
+
+/* En-tête compact : le sous-titre ne touche plus le fil doré. */
+.barre-compacte {
+  padding-bottom: 14px;
+}
+.barre-compacte-sous-titre {
+  line-height: 1.35;
+}
+
+/* Tableau de bord : l'anneau et le graphique se lisent sans plisser les yeux. */
+.tuile-anneau .anneau-texte {
+  font-size: 15px;
+}
+.graphique {
+  min-height: 150px;
+}
+
+/* Titre du mois : la ligne des mois hégiriens ne passe jamais à la ligne (la carte ne saute plus). */
+.mois-titres .mois-hegire {
+  font-size: clamp(11.5px, 3.3vw, var(--t-s));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mois-titres .mois-hegire-ar {
+  white-space: nowrap;
+}
+
+/* Tirer pour rafraîchir : la page descend d'un cran, l'étoile se pose dans l'espace libéré. */
+html[data-tire] main {
+  position: relative;
+  top: var(--tire, 0px);
+}
+html[data-tire="relache"] main {
+  transition: top 0.24s ease;
+}
+.tirer-rafraichir {
+  top: calc(env(safe-area-inset-top) + 150px);
+  width: 44px;
+  height: 44px;
+  transform: translateX(-50%);
+  transition: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  border: 1px solid color-mix(in srgb, var(--or) 40%, transparent);
+}
+.tirer-rafraichir.visible {
+  transform: translateX(-50%);
+}
+.tirer-anneau {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.tirer-anneau-trace {
+  fill: none;
+  stroke: var(--or);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--progres, 0));
+}
+.tirer-etoile rect {
+  fill: var(--or);
+  fill-opacity: 0.9;
+  stroke: none;
+}
+.tirer-rafraichir[data-pret] {
+  background: color-mix(in srgb, var(--or) 14%, var(--carte));
+}
+.tirer-rafraichir[data-pret] .tirer-anneau-trace {
+  animation: anneau-pret 0.5s ease-out;
+}
+@keyframes anneau-pret {
+  from {
+    stroke-width: 6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-tire="relache"] main {
+    transition: none;
+  }
+}
