@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, BookOpenText, Mic, Play, Repeat, Repeat1, Settings2 } from "lucide-react";
+import { AudioWaveform, Bookmark, BookOpenText, Mic, Play, Repeat, Repeat1, Settings2 } from "lucide-react";
 import { Feuille } from "@/components/Feuille";
 import type { EtatExplication } from "./explications";
 import { ReciterVerset } from "./ReciterVerset";
@@ -24,6 +24,7 @@ export function ActionsVerset({
   adresseRecitateur,
   onReciter,
   onEcouter,
+  onRecital,
   onRepeter,
   onMemoriser,
   onMarque,
@@ -47,6 +48,8 @@ export function ActionsVerset({
   /** Ouvre le mode « Réciter » à partir de ce verset (vérification du tajwid). */
   onReciter: ((cle: string) => void) | null;
   onEcouter: (cle: string) => void;
+  /** Ouvre le mode récital sur ce verset (null : indisponible avec cette récitation). */
+  onRecital: ((cle: string) => void) | null;
   /** Écouter ce verset `fois` fois (0 : en boucle, sans fin). */
   onRepeter: (cle: string, fois: number) => void;
   onMemoriser: (cle: string) => void;
@@ -64,6 +67,12 @@ export function ActionsVerset({
               <button type="button" onClick={() => onEcouter(cle)}>
                 <Play size={20} aria-hidden="true" />
                 <span>Écouter d’ici</span>
+              </button>
+            ) : null}
+            {suivi && onRecital ? (
+              <button type="button" onClick={() => onRecital(cle)}>
+                <AudioWaveform size={20} aria-hidden="true" />
+                <span>Mode récital</span>
               </button>
             ) : null}
             {suivi && memorisation && verset ? (

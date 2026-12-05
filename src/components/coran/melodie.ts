@@ -35,9 +35,19 @@ export function chargerMelodie(url: string): Promise<Melodie | null> {
   return p;
 }
 
-/** Mélodie du fichier `url` (null : pas d'url, calcul en cours ou impossible). */
-export function useMelodie(url: string | null): Melodie | null {
+export type EtatMelodie = "aucune" | "attente" | "prete" | "impossible";
+
+/**
+ * Mélodie du fichier `url` : `etat` dit pourquoi elle manque (pas d'adresse, calcul en cours, ou impossible :
+ * hors ligne, fichier introuvable ou trop long). `reessayer` relance le calcul après un échec.
+ */
+export function useMelodie(url: string | null): {
+  melodie: Melodie | null;
+  etat: EtatMelodie;
+  reessayer: () => void;
+} {
   const [trouvee, setTrouvee] = useState<{ url: string; melodie: Melodie | null } | null>(null);
+  const [essai, setEssai] = useState(0);
   useEffect(() => {
     if (!url) return;
     let actif = true;
@@ -47,6 +57,12 @@ export function useMelodie(url: string | null): Melodie | null {
     return () => {
       actif = false;
     };
-  }, [url]);
-  return url && trouvee && trouvee.url === url ? trouvee.melodie : null;
+  }, [url, essai]);
+  const reessayer = () => {
+    setTrouvee(null);
+    setEssai((n) => n + 1);
+  };
+  if (!url) return { melodie: null, etat: "aucune", reessayer };
+  if (!trouvee || trouvee.url !== url) return { melodie: null, etat: "attente", reessayer };
+  return { melodie: trouvee.melodie, etat: trouvee.melodie ? "prete" : "impossible", reessayer };
 }
