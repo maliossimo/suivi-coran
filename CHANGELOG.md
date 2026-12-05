@@ -9,6 +9,14 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.82.0] — 2026-12-05
+
+### Ajouté
+
+- Coran : **mode récital**, un écran sombre pour suivre la récitation (bouton en forme d'onde dans la barre du lecteur). Le mot récité s'illumine en doré, sa phonétique (lettres latines) s'affiche dessous, avec la traduction française du verset (Muhammad Hamidullah, QuranEnc.com).
+- Mode récital : **courbe de la mélodie** de la voix (note de base, +1 ton, +2 tons…), calculée sur le téléphone à partir de l'audio du verset ; un point lumineux la suit au rythme de la récitation.
+- Le relais des versets récités (`/api/coran/verset`) est ouvert à tous ceux qui lisent le Coran (il servait au seul administrateur pour le hors-ligne) ; seuls les récitateurs connus sont acceptés.
+
 ## [1.81.0] — 2026-12-05
 
 ### Amélioré

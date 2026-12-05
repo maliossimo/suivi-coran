@@ -10,6 +10,8 @@ import { z } from "zod";
  */
 const API = "https://quranenc.com/api/v1";
 export const CLE_EXPLICATION = "french_mokhtasar";
+/** Traduction française du Coran (Muhammad Hamidullah), publiée par QuranEnc.com, mêmes conditions. */
+export const CLE_TRADUCTION = "french_hameedullah";
 const UNE_SEMAINE = 60 * 60 * 24 * 7;
 
 export interface ExplicationVerset {
@@ -27,8 +29,11 @@ const schemaVerset = z.object({
 const schemaSourate = z.union([z.object({ result: z.array(schemaVerset) }), z.array(schemaVerset)]);
 
 /** Explications de tous les versets d'une sourate (numérotation Hafs). */
-export async function explicationsSourate(sourate: number): Promise<Map<number, ExplicationVerset>> {
-  const reponse = await fetch(`${API}/translation/sura/${CLE_EXPLICATION}/${sourate}`, {
+export async function explicationsSourate(
+  sourate: number,
+  cle: string = CLE_EXPLICATION,
+): Promise<Map<number, ExplicationVerset>> {
+  const reponse = await fetch(`${API}/translation/sura/${cle}/${sourate}`, {
     next: { revalidate: UNE_SEMAINE },
     signal: AbortSignal.timeout(10_000),
   });
@@ -47,7 +52,7 @@ const schemaListe = z.union([
 ]);
 
 /** Numéro de version publié par QuranEnc (à citer avec le texte) ; null s'il est introuvable. */
-export async function versionExplications(): Promise<string | null> {
+export async function versionExplications(cle: string = CLE_EXPLICATION): Promise<string | null> {
   try {
     const reponse = await fetch(`${API}/translations/list/fr`, {
       next: { revalidate: UNE_SEMAINE },
@@ -56,7 +61,7 @@ export async function versionExplications(): Promise<string | null> {
     if (!reponse.ok) return null;
     const donnees = schemaListe.parse(await reponse.json());
     const liste = Array.isArray(donnees) ? donnees : donnees.translations;
-    return liste.find((t) => t.key === CLE_EXPLICATION)?.version ?? null;
+    return liste.find((t) => t.key === cle)?.version ?? null;
   } catch {
     return null;
   }

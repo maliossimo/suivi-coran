@@ -3,6 +3,7 @@ import { z } from "zod";
 import { versetsHafsDuVerset } from "@/domain/coran";
 import { correspondanceWarsh } from "@/repositories/coran";
 import {
+  CLE_TRADUCTION,
   explicationsSourate,
   versionExplications,
   type ExplicationVerset,
@@ -26,14 +27,30 @@ export async function chargerExplications(
   acteur: Profil | null,
   brut: { lecture: unknown; sourate: unknown },
 ): Promise<ExplicationsSourate | null> {
+  return chargerTextes(acteur, brut, undefined);
+}
+
+/** Traduction française (Hamidullah) d'une sourate : même forme et mêmes règles que les explications. */
+export async function chargerTraduction(
+  acteur: Profil | null,
+  brut: { lecture: unknown; sourate: unknown },
+): Promise<ExplicationsSourate | null> {
+  return chargerTextes(acteur, brut, CLE_TRADUCTION);
+}
+
+async function chargerTextes(
+  acteur: Profil | null,
+  brut: { lecture: unknown; sourate: unknown },
+  cle: string | undefined,
+): Promise<ExplicationsSourate | null> {
   if (!acteur || !peutOuvrirCoran(acteur)) return null;
   const d = schemaDemande.safeParse(brut);
   if (!d.success) return null;
   const { lecture, sourate } = d.data;
 
   const [hafs, version, correspondance] = await Promise.all([
-    explicationsSourate(sourate),
-    versionExplications(),
+    explicationsSourate(sourate, cle),
+    versionExplications(cle),
     lecture === "warsh" ? correspondanceWarsh() : Promise.resolve(null),
   ]);
 
@@ -52,11 +69,18 @@ export async function chargerExplications(
 
   return {
     versets,
-    source: {
-      titre: "Résumé dans l’exégèse du noble Coran (Al-Mukhtasar), traduction française",
-      editeur: "QuranEnc.com",
-      lien: `https://quranenc.com/fr/browse/french_mokhtasar/${sourate}`,
-      version,
-    },
+    source: cle
+      ? {
+          titre: "Traduction française du Coran : Muhammad Hamidullah",
+          editeur: "QuranEnc.com",
+          lien: `https://quranenc.com/fr/browse/${cle}/${sourate}`,
+          version,
+        }
+      : {
+          titre: "Résumé dans l’exégèse du noble Coran (Al-Mukhtasar), traduction française",
+          editeur: "QuranEnc.com",
+          lien: `https://quranenc.com/fr/browse/french_mokhtasar/${sourate}`,
+          version,
+        },
   };
 }
