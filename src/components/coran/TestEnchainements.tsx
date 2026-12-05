@@ -7,10 +7,17 @@ import { actionTextesEnchainement } from "@/app/actions/coran";
 import { actionNoterUsageCoran } from "@/app/actions/usagesCoran";
 import { EtatVide } from "@/components/EtatVide";
 import { retourSensoriel } from "@/components/retourSensoriel";
-import { debutDuVerset, finDuVerset, nbMotsDuVerset, tirerEnchainement } from "@/domain/enchainements";
+import {
+  debutDuVerset,
+  finDuVerset,
+  nbMotsDuVerset,
+  tirerEnchainement,
+  tirerFormat,
+  type FormatQuestion,
+} from "@/domain/enchainements";
 import type { PageEnchainements } from "@/services/enchainements";
 
-type Question = { sourate: number; verset: number };
+type Question = { sourate: number; verset: number } & FormatQuestion;
 
 /**
  * Tester les enchaînements : la fin d'un verset que l'élève connaît, et il récite le début du suivant
@@ -18,8 +25,6 @@ type Question = { sourate: number; verset: number };
  */
 /** Questions d'une session courte (environ deux minutes). */
 const QUESTIONS_SESSION = 5;
-/** Mots du début du verset montrés comme réponse. */
-const MOTS_DEBUT = 3;
 
 export function TestEnchainements({
   lecture,
@@ -47,7 +52,10 @@ export function TestEnchainements({
   }, [choisis]);
   const suivante = useCallback(() => {
     setRevele(false);
-    setQuestion((q) => tirerEnchainement(choisisRef.current, Math.random, q));
+    setQuestion((q) => {
+      const t = tirerEnchainement(choisisRef.current, Math.random, q);
+      return t ? { ...t, ...tirerFormat(Math.random) } : null;
+    });
   }, []);
 
   // Première question, puis une nouvelle quand on change de sourate.
@@ -79,8 +87,11 @@ export function TestEnchainements({
   const avant = question && versets ? versets[question.verset - 1] : undefined;
   const apres = question && versets ? versets[question.verset] : undefined;
   const nom = question ? nomDe.get(question.sourate) : undefined;
-  // Un verset très court se montre en entier : on ne dit pas « début » dans ce cas.
-  const court = apres ? nbMotsDuVerset(apres) <= MOTS_DEBUT : false;
+  // Sens « suite » : la fin de v est montrée, le début de v + 1 est demandé. Sens « avant » : l'inverse.
+  const suite = question?.sens !== "avant";
+  const cible = suite ? apres : avant;
+  // Un verset assez court pour tenir dans la réponse est demandé en entier : on ne dit pas « début » ou « fin ».
+  const court = cible && question ? nbMotsDuVerset(cible) <= question.reponse : false;
 
   const noter = (juste: boolean) => {
     retourSensoriel(juste ? "succes" : "leger");
@@ -149,20 +160,34 @@ export function TestEnchainements({
       {question ? (
         <article className="enchainements-carte">
           <p className="enchainements-ref">
-            {nom?.nomLatin} · fin du verset {question.verset}
+            {nom?.nomLatin} · {suite ? "fin" : "début"} du verset{" "}
+            {suite ? question.verset : question.verset + 1}
           </p>
           <p className="enchainements-texte" lang="ar" dir="rtl">
-            {avant ? finDuVerset(avant) : <span className="squelette enchainements-attente" />}
+            {(suite ? avant : apres) ? (
+              suite ? (
+                finDuVerset(avant!, question.montre)
+              ) : (
+                debutDuVerset(apres!, question.montre)
+              )
+            ) : (
+              <span className="squelette enchainements-attente" />
+            )}
           </p>
           <p className="enchainements-consigne">
-            <Link2 size={16} aria-hidden="true" /> Récite {court ? "le verset" : "le début du verset"}{" "}
-            {question.verset + 1}.
+            <Link2 size={16} aria-hidden="true" /> Récite{" "}
+            {court ? "le verset" : suite ? "le début du verset" : "la fin du verset"}{" "}
+            {suite ? question.verset + 1 : question.verset}.
           </p>
 
           {revele ? (
             <>
               <p className="enchainements-texte enchainements-reponse" lang="ar" dir="rtl">
-                {apres ? debutDuVerset(apres, MOTS_DEBUT) : null}
+                {cible
+                  ? suite
+                    ? debutDuVerset(cible, question.reponse)
+                    : finDuVerset(cible, question.reponse)
+                  : null}
               </p>
               <div className="enchainements-actions">
                 <button type="button" className="bouton-secondaire" onClick={() => noter(false)}>
@@ -180,7 +205,7 @@ export function TestEnchainements({
               </button>
               <Link
                 className="bouton-secondaire"
-                href={`/eleve/coran/lire?lecture=${lecture}&sourate=${question.sourate}&du=${question.verset + 1}&au=${question.verset + 1}&reciter=1`}
+                href={`/eleve/coran/lire?lecture=${lecture}&sourate=${question.sourate}&du=${suite ? question.verset + 1 : question.verset}&au=${suite ? question.verset + 1 : question.verset}&reciter=1`}
               >
                 <Mic size={18} aria-hidden="true" /> Au micro
               </Link>

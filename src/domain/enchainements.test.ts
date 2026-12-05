@@ -4,6 +4,7 @@ import {
   enchainementsConnus,
   finDuVerset,
   nbMotsDuVerset,
+  tirerFormat,
   tirerEnchainement,
 } from "./enchainements";
 import { creerReferentiel } from "./versets";
@@ -53,5 +54,12 @@ describe("fin et début d'un verset", () => {
 describe("nbMotsDuVerset", () => {
   it("compte les mots, pas la rosace", () => {
     expect(nbMotsDuVerset("قُلۡ هُوَ ٱللَّهُ أَحَدٌ ١")).toBe(4);
+  });
+});
+
+describe("tirerFormat", () => {
+  it("varie le sens et la longueur dans des bornes sûres", () => {
+    expect(tirerFormat(() => 0)).toEqual({ sens: "suite", montre: 3, reponse: 3 });
+    expect(tirerFormat(() => 0.99)).toEqual({ sens: "avant", montre: 5, reponse: 7 });
   });
 });
