@@ -162,12 +162,12 @@ test.describe("Mode révision", () => {
 });
 
 test.describe("Finitions de l'interface", () => {
-  test("le jour s'ouvre en page, l'en-tête compact apparaît, la pastille du bas est en place", async ({
+  test("le jour s'ouvre en page, l'en-tête compact apparaît, la barre du bas est en place", async ({
     page,
   }) => {
     await seConnecter(page, COMPTES.eleveA, /\/eleve/);
-    // Barre du bas : la pastille de l'onglet actif est posée.
-    await expect(page.locator(".nav-espace.avec-pastille .nav-pastille")).toBeVisible();
+    // Barre du bas : la capsule flottante est en place, l'onglet actif est marqué.
+    await expect(page.locator('.nav-espace.avec-pastille [aria-current="page"]').first()).toBeVisible();
     // En-tête compact : caché en haut de page, visible après défilement.
     await expect(page.locator(".barre-compacte[data-visible]")).toHaveCount(0);
     await page.mouse.wheel(0, 900);

@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.80.1] — 2026-12-05
+
+### Corrigé
+
+- Test de bout en bout de la barre du bas : il attendait encore l'ancienne niche, retirée en 1.80.0.
+
 ## [1.80.0] — 2026-12-04
 
 ### Changé
