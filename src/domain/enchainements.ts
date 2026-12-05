@@ -65,3 +65,8 @@ export function debutDuVerset(texte: string, n = 4): string {
     .map((m) => m.texte);
   return mots.slice(0, n).join(" ") + (mots.length > n ? " …" : "");
 }
+
+/** Nombre de mots d'un verset (sans sa rosace). */
+export function nbMotsDuVerset(texte: string): number {
+  return decouperMots(texte).filter((m) => m.mot !== null).length;
+}
