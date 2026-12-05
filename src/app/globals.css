@@ -18892,15 +18892,7 @@ html[data-plein-ecran] .coran-zoom-boutons button {
   }
 }
 
-/* ---------- 1.82.1 : la barre du lecteur tient sur un téléphone, avec le bouton du mode récital ---------- */
-.coran-bouton-recital {
-  border: 1px solid color-mix(in srgb, var(--or, #c9a24a) 65%, transparent);
-  border-radius: 999px;
-  color: var(--or, #c9a24a);
-}
-.coran-bouton-recital:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--or, #c9a24a) 16%, transparent);
-}
+/* ---------- 1.82.1 : la barre du lecteur tient sur un téléphone ---------- */
 @media (max-width: 460px) {
   .coran-barre-ligne {
     gap: 3px;
@@ -18962,4 +18954,273 @@ html[data-plein-ecran] .coran-zoom-boutons button {
   .recital-mot[data-etat="actif"] {
     transform: none;
   }
+}
+
+/* ---------- 1.83 : accès au récital, mots touchables, entraînement, ma voix, réglages, partage ---------- */
+.coran-pastille-recital {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--or, #c9a24a) 70%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--or, #c9a24a) 20%, transparent),
+    color-mix(in srgb, var(--or, #c9a24a) 8%, transparent)
+  );
+  color: var(--or-texte, var(--texte));
+  text-align: left;
+  cursor: pointer;
+}
+.coran-pastille-recital > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.coran-pastille-recital strong {
+  font-size: var(--t-s);
+}
+.coran-pastille-recital small {
+  overflow: hidden;
+  color: var(--texte-doux, inherit);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.coran-pastille-recital > svg:last-child {
+  animation: recital-invite 2.4s ease-in-out infinite;
+}
+@keyframes recital-invite {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coran-pastille-recital > svg:last-child {
+    animation: none;
+  }
+}
+
+.recital-reglages-bouton {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(226, 190, 110, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2be6e;
+}
+button.recital-mot {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button.recital-mot[data-cache="oui"] .recital-arabe {
+  color: rgba(226, 190, 110, 0.55);
+  font-family: system-ui, sans-serif;
+  font-size: clamp(20px, 5.5vw, 28px);
+  letter-spacing: 0.12em;
+}
+.recital[data-taille="0"] .recital-arabe {
+  font-size: clamp(24px, 6.8vw, 34px);
+}
+.recital[data-taille="2"] .recital-arabe {
+  font-size: clamp(36px, 10.5vw, 56px);
+}
+.recital-corps {
+  animation: recital-verset-entree 0.35s ease-out both;
+}
+@keyframes recital-verset-entree {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recital-corps {
+    animation: none;
+  }
+}
+.recital-entrainement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: rgba(226, 190, 110, 0.9);
+  font-size: 12.5px;
+}
+.recital-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.recital-outil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(226, 190, 110, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1ead6;
+  font: inherit;
+  font-size: 13px;
+}
+.recital-outil.actif {
+  border-color: #e2be6e;
+  background: rgba(226, 190, 110, 0.18);
+  color: #f6dc94;
+}
+.recital-outil.enregistre {
+  border-color: #ff8f8f;
+  background: rgba(255, 110, 110, 0.18);
+  color: #ffd3d3;
+  animation: recital-enregistre 1.2s ease-in-out infinite;
+}
+.recital-outil:disabled {
+  opacity: 0.5;
+}
+@keyframes recital-enregistre {
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 110, 110, 0.18);
+  }
+}
+.recital-trace-voix {
+  stroke: #7fd6c2;
+  stroke-width: 2;
+}
+.recital-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: center;
+  padding: 2px 0 6px;
+  color: rgba(241, 234, 214, 0.75);
+  font-size: 12px;
+}
+.recital-legende span::before {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: #e2be6e;
+  vertical-align: middle;
+  content: "";
+}
+.recital-legende .recital-legende-voix::before {
+  background: #7fd6c2;
+}
+.recital-legende small {
+  flex-basis: 100%;
+  text-align: center;
+  opacity: 0.7;
+}
+.recital-reessayer {
+  padding: 2px 10px;
+  border: 1px solid rgba(226, 190, 110, 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: #e2be6e;
+  font: inherit;
+}
+.recital-voile {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.5);
+}
+.recital-panneau {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-height: 80%;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-radius: 20px 20px 0 0;
+  background: #10201a;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
+  animation: recital-entree 0.2s ease-out both;
+}
+.recital-panneau header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.recital-panneau h2 {
+  margin: 0;
+  color: #e2be6e;
+  font-size: 15px;
+}
+.recital-panneau header button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: #f1ead6;
+}
+.recital-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+.recital-ligne select {
+  max-width: 55%;
+  padding: 8px;
+  border: 1px solid rgba(226, 190, 110, 0.4);
+  border-radius: 10px;
+  background: #0b1612;
+  color: #f1ead6;
+  font: inherit;
+}
+.recital-ligne input[type="checkbox"] {
+  width: 44px;
+  height: 26px;
+  accent-color: #e2be6e;
+}
+.recital-segments {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid rgba(226, 190, 110, 0.4);
+  border-radius: 10px;
+}
+.recital-segments button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: #f1ead6;
+  font: inherit;
+  font-size: 13px;
+}
+.recital-segments button[aria-pressed="true"] {
+  background: #e2be6e;
+  color: #123c2e;
 }

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import {
   AudioWaveform,
   BookOpen,
+  ChevronUp,
   Eye,
   Palette,
   EyeOff,
@@ -64,6 +65,7 @@ import { useExplication } from "./explications";
 import { adresseAudio, adresseMots, garderSourateOuverte, useHorsLigne } from "./horsLigne";
 import { MemoriserCoran } from "./MemoriserCoran";
 import { PanneauTajwid } from "./PanneauTajwid";
+import { actionMarquerMot } from "@/app/actions/tajwid";
 import { ModeRecital } from "./ModeRecital";
 import { chargerMelodie, useMelodie } from "./melodie";
 import { squeletteMot, type MotARevoir } from "@/domain/essais";
@@ -232,6 +234,9 @@ export function LectureCoran({
   const [mot, setMot] = useState<number | null>(null);
   /** Mode récital (écran sombre : mots, phonétique, traduction, mélodie). */
   const [recital, setRecital] = useState(false);
+  /** Verset affiché par le récital avant toute lecture (celui qu'on avait sous les yeux). */
+  const [departRecital, setDepartRecital] = useState<string | null>(null);
+  const departRef = useRef<string | null>(null);
   /** Repères des mots du verset récité (pour les étiquettes de la courbe du mode récital). */
   const [reperesAffiches, setReperesAffiches] = useState<RepereMot[] | null>(null);
   const [progression, setProgression] = useState({ temps: 0, duree: 0 });
@@ -477,14 +482,18 @@ export function LectureCoran({
         if (a) a.currentTime = Math.max(0, a.currentTime + pas * 10);
         return;
       }
-      const i = Math.min(pistes.length - 1, Math.max(0, (positionRef.current?.piste ?? -1) + pas));
+      // Avant toute lecture, le récital affiche un verset précis : « suivant » part de celui-là.
+      const affiche = departRef.current ? pistes.findIndex((p) => p.cles.includes(departRef.current!)) : -1;
+      const courant = positionRef.current?.piste ?? (affiche >= 0 ? affiche : -1);
+      const i = Math.min(pistes.length - 1, Math.max(0, courant + pas));
       jouer({ piste: i, foisVerset: 0, foisPassage: positionRef.current?.foisPassage ?? 0 });
     },
     [jouer, pistes.length, recitation?.suivi],
   );
 
   // Mode récital : verset affiché (le récité, ou le premier du passage avant de lancer) et mélodie de sa voix.
-  const pisteRecital = piste ?? pistes[0];
+  const pisteRecital =
+    piste ?? pistes.find((p) => departRecital !== null && p.cles.includes(departRecital)) ?? pistes[0];
   const cleRecital = pisteRecital?.cles[0] ?? null;
   const versetRecital = useMemo(() => {
     if (!cleRecital) return null;
@@ -519,13 +528,92 @@ export function LectureCoran({
     };
   }, [recital, position, pisteRecital, recitation, telecharges]);
   const urlMelodie = recital ? adresseMelodie(pisteRecital) : null;
-  const melodie = useMelodie(urlMelodie);
+  const { melodie, etat: etatMelodie, reessayer: reessayerMelodie } = useMelodie(urlMelodie);
   // La mélodie du verset suivant se calcule d'avance : la courbe est là dès qu'il commence.
   const urlMelodieSuivante =
     recital && pisteRecital ? adresseMelodie(pistes[pistes.indexOf(pisteRecital) + 1]) : null;
   useEffect(() => {
     if (urlMelodieSuivante) void chargerMelodie(urlMelodieSuivante);
   }, [urlMelodieSuivante]);
+
+  /** Ouvre le récital sur le verset qu'on a sous les yeux (ou sur celui qu'on lui donne). */
+  const ouvrirRecital = useCallback(
+    (cle?: string) => {
+      let depart = cle ?? null;
+      if (!depart && !positionRef.current) {
+        // Le verset le plus proche du milieu de l'écran.
+        const milieu = window.innerHeight / 2;
+        let meilleur = Infinity;
+        texte.current?.querySelectorAll<HTMLElement>("[data-cle]").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const ecart =
+            r.top <= milieu && r.bottom >= milieu
+              ? 0
+              : Math.min(Math.abs(r.top - milieu), Math.abs(r.bottom - milieu));
+          const c = el.getAttribute("data-cle");
+          if (c && ecart < meilleur && pistes.some((p) => p.cles.includes(c))) {
+            meilleur = ecart;
+            depart = c;
+          }
+        });
+      }
+      departRef.current = depart;
+      setDepartRecital(depart);
+      setRecital(true);
+    },
+    [pistes],
+  );
+  /** Ferme le récital : on retrouve, dans le texte, le verset où l'on était ; la lecture continue. */
+  const fermerRecital = useCallback(() => {
+    const cle = positionRef.current ? pistes[positionRef.current.piste]?.cles[0] : departRef.current;
+    setRecital(false);
+    departRef.current = null;
+    setDepartRecital(null);
+    if (cle)
+      requestAnimationFrame(() =>
+        texte.current
+          ?.querySelector<HTMLElement>(`[data-cle="${cle}"]`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+      );
+  }, [pistes]);
+  /** Toucher un mot dans le récital : la récitation s'y place (et démarre si elle était à l'arrêt). */
+  const allerAuMot = useCallback(
+    (n: number) => {
+      const a = audio.current;
+      const repere = reperesAffiches?.find((r) => r.mot === n);
+      if (!a || !repere) return;
+      if (positionRef.current) {
+        a.currentTime = repere.debut / 1000;
+        setMot(n);
+        if (a.paused) void a.play().catch(() => undefined);
+        return;
+      }
+      const i = pisteRecital ? pistes.indexOf(pisteRecital) : -1;
+      if (i < 0) return;
+      jouer({ piste: i, foisVerset: 0, foisPassage: 0 });
+      a.currentTime = repere.debut / 1000;
+      setMot(n);
+    },
+    [jouer, pisteRecital, pistes, reperesAffiches],
+  );
+  const marquerMot = useCallback(
+    (motTexte: string) => {
+      if (!versetRecital || versetRecital.n < 1) return;
+      void actionMarquerMot({
+        lecture: lecture === "warsh" ? "warsh" : "hafs",
+        sourate: versetRecital.sourate,
+        verset: versetRecital.n,
+        mot: motTexte,
+      })
+        .then(chargerARevoir)
+        .catch(() => undefined);
+    },
+    [chargerARevoir, lecture, versetRecital],
+  );
+
+  // Glisser vers le haut sur la barre du lecteur ouvre le récital.
+  const toucheBarre = useRef<{ x: number; y: number } | null>(null);
+  const recitalPossible = Boolean(recitation?.suivi && !ecouteSeule && versetRecital);
 
   const fin = () => {
     if (!recitation?.suivi) {
@@ -842,7 +930,22 @@ export function LectureCoran({
 
   return (
     <>
-      <section className="coran-lecteur" aria-label="Récitation">
+      <section
+        className="coran-lecteur"
+        aria-label="Récitation"
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          toucheBarre.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const depart = toucheBarre.current;
+          const t = e.changedTouches[0];
+          toucheBarre.current = null;
+          if (!depart || !t || !recitalPossible || recital) return;
+          if (e.target instanceof HTMLInputElement) return; // la glissière de la récitation n'ouvre rien
+          if (depart.y - t.clientY > 48 && Math.abs(t.clientX - depart.x) < 40) ouvrirRecital();
+        }}
+      >
         {passage && sourateUnique ? (
           <div className="coran-lecteur-passage">
             <Repeat size={15} aria-hidden="true" />
@@ -879,6 +982,22 @@ export function LectureCoran({
               <X size={16} aria-hidden="true" />
             </button>
           </div>
+        ) : null}
+        {/* Mode récital : un vrai bouton, nommé ; un glissement vers le haut sur la barre l'ouvre aussi. */}
+        {recitalPossible && !recital ? (
+          <button
+            type="button"
+            className="coran-pastille-recital"
+            onClick={() => ouvrirRecital()}
+            aria-haspopup="dialog"
+          >
+            <AudioWaveform size={18} aria-hidden="true" />
+            <span>
+              <strong>Mode récital</strong>
+              <small>Mots, phonétique, traduction et mélodie</small>
+            </span>
+            <ChevronUp size={18} aria-hidden="true" />
+          </button>
         ) : null}
         <div className="coran-barre-ligne">
           <button
@@ -922,19 +1041,6 @@ export function LectureCoran({
             {/* Rien d'autre au repos : le nom du récitateur se lit en entier. */}
             {etat ? <span className={erreur ? "erreur" : undefined}>{etat}</span> : null}
           </button>
-          {/* Réciter : dans la barre, à portée du pouce, sans jamais cacher de verset. */}
-          {recitation?.suivi && !ecouteSeule && versetRecital ? (
-            <button
-              type="button"
-              className="coran-bouton coran-bouton-recital"
-              onClick={() => setRecital(true)}
-              aria-haspopup="dialog"
-              aria-label="Mode récital"
-              title="Mode récital : les mots, la phonétique, la traduction et la mélodie de la voix"
-            >
-              <AudioWaveform size={20} aria-hidden="true" />
-            </button>
-          ) : null}
           {blocs[0] ? (
             <button
               type="button"
@@ -1109,6 +1215,14 @@ export function LectureCoran({
         onEcouter={(cle) =>
           ecouter(dansLePassage(cle) ? passage : null, dansLePassage(cle) ? repetition : UNE_FOIS, cle)
         }
+        onRecital={
+          recitalPossible
+            ? (cle) => {
+                ecouter(dansLePassage(cle) ? passage : null, dansLePassage(cle) ? repetition : UNE_FOIS, cle);
+                ouvrirRecital(cle);
+              }
+            : null
+        }
         onRepeter={(cle, fois) => ecouter({ du: numero(cle), au: numero(cle) }, { verset: 1, passage: fois })}
         onMemoriser={(cle) =>
           ouvrirMemoriser({
@@ -1170,13 +1284,23 @@ export function LectureCoran({
           joue={joue}
           nomRecitateur={recitation.nom}
           lecture={lecture}
+          compteId={compteId ?? "local"}
           reperes={reperesAffiches}
           audio={audio}
           melodie={melodie}
+          etatMelodie={etatMelodie}
+          onReessayerMelodie={reessayerMelodie}
+          recitateurs={recitations
+            .filter((r) => r.suivi && !r.ecouteSeule)
+            .map((r) => ({ valeur: r.id, libelle: r.nom }))}
+          recitateurId={recitation.id}
+          onRecitateur={(id) => modifier({ recitation: { ...reglages.recitation, [lecture]: id } })}
           onBasculer={basculer}
           onPrecedent={() => decaler(-1)}
           onSuivant={() => decaler(1)}
-          onFermer={() => setRecital(false)}
+          onMot={allerAuMot}
+          onMarquerMot={marquerMot}
+          onFermer={fermerRecital}
         />
       ) : null}
       <PanneauTajwid

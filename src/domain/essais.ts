@@ -43,9 +43,17 @@ export function fautesAGarder(
   return fautes;
 }
 
-/** Les essais qui portent sur un passage qui recouvre [du, au], du plus récent au plus ancien. */
+/** Règle donnée à un mot que l'élève a lui-même marqué comme difficile (mode récital). */
+export const REGLE_MARQUE = "marque";
+
+/** Un « essai » qui n'est que le marquage d'un mot par l'élève : il ne compte ni dans les scores ni comme réussite. */
+export function estMarquage(e: Pick<Essai, "fautes">): boolean {
+  return e.fautes.length > 0 && e.fautes.every((f) => f.regle === REGLE_MARQUE);
+}
+
+/** Les essais qui portent sur un passage qui recouvre [du, au], du plus récent au plus ancien (hors marquages). */
 export function essaisDuPassage(essais: readonly Essai[], sourate: number, du: number, au: number): Essai[] {
-  return essais.filter((e) => e.sourate === sourate && e.du <= au && e.au >= du);
+  return essais.filter((e) => e.sourate === sourate && e.du <= au && e.au >= du && !estMarquage(e));
 }
 
 export interface MotDifficile {
@@ -74,6 +82,7 @@ export function motsDifficiles(essais: readonly Essai[], sourate: number, nombre
   const reussi = (m: { verset: number; mot: string; dernier: string }) =>
     essais.some(
       (e) =>
+        !estMarquage(e) &&
         e.sourate === sourate &&
         e.quand > m.dernier &&
         e.du <= m.verset &&
@@ -115,6 +124,7 @@ export function motsARevoir(essais: readonly Essai[], sourate: number): MotARevo
       (m) =>
         essais.filter(
           (e) =>
+            !estMarquage(e) &&
             e.sourate === sourate &&
             e.quand > m.quand &&
             e.du <= m.verset &&
