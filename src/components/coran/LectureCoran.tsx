@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import {
+  AudioWaveform,
   BookOpen,
   Eye,
   Palette,
@@ -63,6 +64,8 @@ import { useExplication } from "./explications";
 import { adresseAudio, adresseMots, garderSourateOuverte, useHorsLigne } from "./horsLigne";
 import { MemoriserCoran } from "./MemoriserCoran";
 import { PanneauTajwid } from "./PanneauTajwid";
+import { ModeRecital } from "./ModeRecital";
+import { chargerMelodie, useMelodie } from "./melodie";
 import { squeletteMot, type MotARevoir } from "@/domain/essais";
 import { usePincer } from "./pincer";
 import { Astuce } from "@/components/Astuce";
@@ -227,6 +230,10 @@ export function LectureCoran({
   const [charge, setCharge] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const [mot, setMot] = useState<number | null>(null);
+  /** Mode récital (écran sombre : mots, phonétique, traduction, mélodie). */
+  const [recital, setRecital] = useState(false);
+  /** Repères des mots du verset récité (pour les étiquettes de la courbe du mode récital). */
+  const [reperesAffiches, setReperesAffiches] = useState<RepereMot[] | null>(null);
   const [progression, setProgression] = useState({ temps: 0, duree: 0 });
   const [erreur, setErreur] = useState<string | null>(null);
   const [passage, setPassage] = useState(passageInitial);
@@ -291,6 +298,8 @@ export function LectureCoran({
   }, [lecture, numeroSourate, base]);
   const avecTajwid = lecture === "hafs" && reglages.tajwid;
   const motsActifs = Boolean(recitation?.mots && reglages.motParMot);
+  /** Le mode récital suit les mots même si le surlignage du texte est coupé. */
+  const suivreMots = Boolean(recitation?.mots && (reglages.motParMot || recital));
   /** Combien de fois chaque règle du tajwid revient dans le texte affiché (panneau du tajwid). */
   const compteTajwid = useMemo(() => {
     const compte = new Map<string, number>();
@@ -378,6 +387,7 @@ export function LectureCoran({
     setPosition(null);
     setMot(null);
     reperes.current = null;
+    setReperesAffiches(null);
   }, []);
 
   const jouer = useCallback(
@@ -390,6 +400,7 @@ export function LectureCoran({
       setPosition(pos);
       setMot(null);
       reperes.current = null;
+      setReperesAffiches(null);
       const fichier = fichierVerset(p.sourate, p.ayah);
       if (!a.src.endsWith(`/${fichier}`) || pos.foisVerset === 0 || a.ended) {
         a.src = adresse(fichier);
@@ -404,7 +415,10 @@ export function LectureCoran({
             ? adresseMots(recitation.alignement, p.sourate, p.ayah)
             : `${recitation.mots}${p.sourate}/${p.ayah}.json`;
         void chargerReperes(url).then((r) => {
-          if (positionRef.current === pos) reperes.current = r;
+          if (positionRef.current === pos) {
+            reperes.current = r;
+            setReperesAffiches(r);
+          }
         });
       }
       const suivante = pistes[pos.piste + 1];
@@ -468,6 +482,35 @@ export function LectureCoran({
     },
     [jouer, pistes.length, recitation?.suivi],
   );
+
+  // Mode récital : verset affiché (le récité, ou le premier du passage avant de lancer) et mélodie de sa voix.
+  const pisteRecital = piste ?? pistes[0];
+  const cleRecital = pisteRecital?.cles[0] ?? null;
+  const versetRecital = useMemo(() => {
+    if (!cleRecital) return null;
+    const [s, n] = cleRecital.split(":").map(Number) as [number, number];
+    const bloc = blocs.find((b) => b.sourate === s);
+    const texte = n === 0 ? bloc?.basmala : bloc?.versets.find((v) => v.n === n)?.texte;
+    return bloc && texte ? { sourate: s, n, texte, nomLatin: bloc.nomLatin, nomAr: bloc.nomAr } : null;
+  }, [cleRecital, blocs]);
+  const adresseMelodie = useCallback(
+    (p: Piste | undefined) => {
+      if (!p || !recitation?.dossier || !recitation.suivi) return null;
+      const fichier = fichierVerset(p.sourate, p.ayah);
+      return telecharges.has(fichier)
+        ? adresseAudio(recitation.dossier, fichier)
+        : `/api/coran/verset?dossier=${encodeURIComponent(recitation.dossier)}&fichier=${fichier}`;
+    },
+    [recitation, telecharges],
+  );
+  const urlMelodie = recital ? adresseMelodie(pisteRecital) : null;
+  const melodie = useMelodie(urlMelodie);
+  // La mélodie du verset suivant se calcule d'avance : la courbe est là dès qu'il commence.
+  const urlMelodieSuivante =
+    recital && pisteRecital ? adresseMelodie(pistes[pistes.indexOf(pisteRecital) + 1]) : null;
+  useEffect(() => {
+    if (urlMelodieSuivante) void chargerMelodie(urlMelodieSuivante);
+  }, [urlMelodieSuivante]);
 
   const fin = () => {
     if (!recitation?.suivi) {
@@ -561,7 +604,7 @@ export function LectureCoran({
 
   // Mot récité : suivi fin pendant la lecture.
   useEffect(() => {
-    if (!joue || !motsActifs) return;
+    if (!joue || !suivreMots) return;
     let image = 0;
     const suivre = () => {
       const a = audio.current;
@@ -573,7 +616,7 @@ export function LectureCoran({
     };
     image = requestAnimationFrame(suivre);
     return () => cancelAnimationFrame(image);
-  }, [joue, motsActifs]);
+  }, [joue, suivreMots]);
 
   // Le verset récité reste au centre de l'écran.
   const premiereCle = piste?.cles[0];
@@ -865,6 +908,18 @@ export function LectureCoran({
             {etat ? <span className={erreur ? "erreur" : undefined}>{etat}</span> : null}
           </button>
           {/* Réciter : dans la barre, à portée du pouce, sans jamais cacher de verset. */}
+          {recitation?.suivi && !ecouteSeule && versetRecital ? (
+            <button
+              type="button"
+              className="coran-bouton"
+              onClick={() => setRecital(true)}
+              aria-haspopup="dialog"
+              aria-label="Mode récital"
+              title="Mode récital : les mots, la phonétique, la traduction et la mélodie de la voix"
+            >
+              <AudioWaveform size={20} aria-hidden="true" />
+            </button>
+          ) : null}
           {blocs[0] ? (
             <button
               type="button"
@@ -1093,6 +1148,22 @@ export function LectureCoran({
             emplacementCache,
           )
         : null}
+      {recital && recitation ? (
+        <ModeRecital
+          verset={versetRecital}
+          mot={mot}
+          joue={joue}
+          nomRecitateur={recitation.nom}
+          lecture={lecture}
+          reperes={reperesAffiches}
+          audio={audio}
+          melodie={melodie}
+          onBasculer={basculer}
+          onPrecedent={() => decaler(-1)}
+          onSuivant={() => decaler(1)}
+          onFermer={() => setRecital(false)}
+        />
+      ) : null}
       <PanneauTajwid
         ouverte={ouvert === "tajwid"}
         onFermer={() => setOuvert(null)}
