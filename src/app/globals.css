@@ -19390,3 +19390,62 @@ button.recital-mot[data-revoir="oui"]::after {
   min-height: 38px;
   padding: 4px 12px;
 }
+
+/* ---------- 1.85 : récital qui défile au lieu de se chevaucher, règles de tajwid complètes ---------- */
+.recital-corps {
+  flex: 1 0 auto;
+}
+.recital-commandes {
+  position: sticky;
+  bottom: calc(-16px - env(safe-area-inset-bottom));
+  margin: auto -16px calc(-16px - env(safe-area-inset-bottom));
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #09120f 72%, rgba(9, 18, 15, 0));
+}
+.recital {
+  --tj-tafkhim: #e0a46a;
+  --tj-tarqiq: #8fd3e8;
+  --tj-izhar-mim: #f48fb1;
+  --tj-lam-solaire: #b8e08a;
+  --tj-lam-lunaire: #b8e08a;
+}
+.recital-regle.tj-fond-tafkhim {
+  --c: var(--tj-tafkhim);
+}
+.recital-regle.tj-fond-tarqiq {
+  --c: var(--tj-tarqiq);
+}
+.recital-regle.tj-fond-izhar-mim {
+  --c: var(--tj-izhar-mim);
+}
+.recital-regle.tj-fond-lam-solaire,
+.recital-regle.tj-fond-lam-lunaire {
+  --c: var(--tj-lam-lunaire);
+}
+.tj-lourde {
+  text-decoration: underline dotted;
+  text-decoration-color: #e0a46a;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+.recital-legende-tajwid {
+  margin: 6px 0;
+}
+.recital-legende-tajwid summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: #e2be6e;
+  font-size: 14px;
+  cursor: pointer;
+}
+.recital-legende-tajwid ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+.recital-legende-tajwid .recital-regle {
+  justify-content: flex-start;
+  text-align: left;
+}
