@@ -1284,7 +1284,7 @@ export function LectureCoran({
           joue={joue}
           nomRecitateur={recitation.nom}
           lecture={lecture}
-          compteId={compteId}
+          compteId={compteId ?? "local"}
           reperes={reperesAffiches}
           audio={audio}
           melodie={melodie}
