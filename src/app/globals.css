@@ -18835,12 +18835,12 @@ html[data-plein-ecran] .coran-zoom-boutons button {
 }
 .recital-axe {
   fill: rgba(241, 234, 214, 0.6);
-  font-size: 7px;
+  font-size: 8.5px;
 }
 .recital-trace {
   fill: none;
   stroke: #e2be6e;
-  stroke-width: 1.8;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -18855,8 +18855,13 @@ html[data-plein-ecran] .coran-zoom-boutons button {
   fill: #f6dc94;
 }
 .recital-etiquette {
-  fill: rgba(241, 234, 214, 0.55);
-  font-size: 6.5px;
+  fill: rgba(241, 234, 214, 0.6);
+  font-size: 8.5px;
+}
+.recital-note {
+  margin-left: 2px;
+  color: rgba(226, 190, 110, 0.7);
+  font-size: 0.65em;
 }
 .recital-commandes {
   display: flex;
@@ -18916,5 +18921,45 @@ html[data-plein-ecran] .coran-zoom-boutons button {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
+  }
+}
+
+/* ---------- 1.82.2 : récital plus lisible (partie déjà récitée en or vif, aire sous la courbe, mots mieux marqués) ---------- */
+.recital-trace-avenir {
+  stroke: rgba(226, 190, 110, 0.32);
+}
+.recital-aire {
+  pointer-events: none;
+}
+.recital-courbe {
+  padding: 10px 6px 4px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.recital-halo {
+  filter: drop-shadow(0 0 6px rgba(246, 220, 148, 0.9));
+}
+.recital-mot[data-etat="dit"] {
+  color: #e9dfc2;
+}
+.recital-mot[data-etat="actif"] {
+  transform: translateY(-2px);
+}
+.recital-phonetique {
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.recital-traduction {
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.recital-commandes .recital-lecture {
+  box-shadow: 0 6px 22px rgba(226, 190, 110, 0.28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .recital-mot[data-etat="actif"] {
+    transform: none;
   }
 }

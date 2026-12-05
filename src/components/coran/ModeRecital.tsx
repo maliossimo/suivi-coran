@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useId, useMemo, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { decouperMots, type RepereMot } from "@/domain/coran";
 import type { Melodie } from "@/domain/melodie";
@@ -131,7 +131,15 @@ export function ModeRecital({
 
         {traduction ? (
           <p className="recital-traduction">
-            {traduction.texte}
+            {traduction.texte.split(/(\[\d+\])/).map((morceau, i) =>
+              /^\[\d+\]$/.test(morceau) ? (
+                <sup key={i} className="recital-note">
+                  {morceau.slice(1, -1)}
+                </sup>
+              ) : (
+                morceau
+              ),
+            )}
             <small>
               Traduction : Muhammad Hamidullah · {traduction.source.editeur}
               {traduction.source.version ? ` (version ${traduction.source.version})` : ""}
@@ -164,8 +172,8 @@ export function ModeRecital({
 }
 
 const LARGEUR = 320;
-const HAUTEUR = 124;
-const MARGE = { gauche: 44, droite: 8, haut: 8, bas: 22 };
+const HAUTEUR = 176;
+const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 28 };
 
 /** La courbe de la hauteur de la voix, avec un point lumineux qui suit la récitation. */
 function CourbeMelodie({
@@ -184,6 +192,8 @@ function CourbeMelodie({
   const curseur = useRef<SVGLineElement>(null);
   const point = useRef<SVGCircleElement>(null);
   const halo = useRef<SVGCircleElement>(null);
+  const rogne = useRef<SVGRectElement>(null);
+  const identifiant = useId().replace(/:/g, "");
 
   const forme = useMemo(() => {
     if (!melodie) return null;
@@ -196,18 +206,38 @@ function CourbeMelodie({
     const y = (ton: number) =>
       MARGE.haut + (1 - (ton - bas) / (haut - bas)) * (HAUTEUR - MARGE.haut - MARGE.bas);
     // Un trait continu par suite de mesures ; un trou de plus de 3 mesures (silence) le coupe.
+    const fond = HAUTEUR - MARGE.bas;
     let chemin = "";
+    let aire = "";
     let trou = 99;
+    let debutX = 0;
+    let finX = 0;
+    const fermer = () => {
+      if (trou <= 3 || aire === "" || finX === debutX) return;
+      aire += `L${finX.toFixed(1)} ${fond} L${debutX.toFixed(1)} ${fond} Z `;
+    };
     melodie.tons.forEach((ton, i) => {
       if (ton === null) {
         trou++;
         return;
       }
-      chemin += `${trou > 3 ? "M" : "L"}${x(i * melodie.pas).toFixed(1)} ${y(ton).toFixed(1)} `;
+      const px = x(i * melodie.pas);
+      if (trou > 3) {
+        fermer();
+        debutX = px;
+        chemin += `M${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+        aire += `M${px.toFixed(1)} ${fond} L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+      } else {
+        chemin += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+        aire += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+      }
+      finX = px;
       trou = 0;
     });
+    trou = 99;
+    fermer();
     const lignes = Array.from({ length: Math.floor(haut) + 1 }, (_, k) => k).filter((k) => k <= haut);
-    return { duree, x, y, chemin, lignes };
+    return { duree, x, y, chemin, aire, lignes };
   }, [melodie]);
 
   // Étiquettes sous la courbe : la phonétique de chaque mot, à l'instant où il commence (sans chevauchement).
@@ -220,7 +250,7 @@ function CourbeMelodie({
       const texte = parNumero.get(r.mot);
       if (!texte) continue;
       const x = forme.x(r.debut / 1000);
-      if (x - dernierX < 24) continue;
+      if (x - dernierX < 30) continue;
       resultat.push({ x, texte });
       dernierX = x;
     }
@@ -241,6 +271,7 @@ function CourbeMelodie({
       const px = forme.x(Math.min(t, forme.duree));
       curseur.current?.setAttribute("x1", String(px));
       curseur.current?.setAttribute("x2", String(px));
+      rogne.current?.setAttribute("width", String(Math.max(0, px - MARGE.gauche)));
       for (const e of [point.current, halo.current]) {
         e?.setAttribute("cx", String(px));
         e?.setAttribute("cy", String(dernierY));
@@ -275,12 +306,23 @@ function CourbeMelodie({
             </text>
           </g>
         ))}
-        <path className="recital-trace" d={forme.chemin} />
+        <defs>
+          <linearGradient id={`rc-aire-${identifiant}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#e2be6e" stopOpacity="0.32" />
+            <stop offset="1" stopColor="#e2be6e" stopOpacity="0" />
+          </linearGradient>
+          <clipPath id={`rc-fait-${identifiant}`}>
+            <rect ref={rogne} x={MARGE.gauche} y="0" width="0" height={HAUTEUR} />
+          </clipPath>
+        </defs>
+        <path className="recital-aire" d={forme.aire} fill={`url(#rc-aire-${identifiant})`} />
+        <path className="recital-trace recital-trace-avenir" d={forme.chemin} />
+        <path className="recital-trace" d={forme.chemin} clipPath={`url(#rc-fait-${identifiant})`} />
         <line className="recital-curseur" ref={curseur} y1={MARGE.haut} y2={HAUTEUR - MARGE.bas} />
-        <circle className="recital-halo" ref={halo} r="7" />
-        <circle className="recital-point" ref={point} r="3.2" />
+        <circle className="recital-halo" ref={halo} r="9" />
+        <circle className="recital-point" ref={point} r="4" />
         {etiquettes.map((e) => (
-          <text key={e.x} className="recital-etiquette" x={e.x} y={HAUTEUR - 6}>
+          <text key={e.x} className="recital-etiquette" x={e.x} y={HAUTEUR - 9}>
             {e.texte}
           </text>
         ))}
