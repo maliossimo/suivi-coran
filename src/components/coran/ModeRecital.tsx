@@ -2,7 +2,7 @@
 
 import {
   EyeOff,
-  Mic,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -15,9 +15,18 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { decouperMots, type RepereMot } from "@/domain/coran";
+import {
+  decouperMots,
+  familleTajwid,
+  FAMILLES_TAJWID,
+  motsTajwid,
+  type RepereMot,
+  type SegmentTajwid,
+} from "@/domain/coran";
+import { squeletteMot } from "@/domain/essais";
 import type { Melodie } from "@/domain/melodie";
 import { phonetiqueMot } from "@/domain/phonetique";
+import { commentaireRessemblance, ressemblance, type Ressemblance } from "@/domain/ressemblance";
 import {
   arabeCache,
   ENTRAINEMENTS,
@@ -36,6 +45,8 @@ export interface VersetRecital {
   /** Numéro du verset ; 0 pour la basmala. */
   n: number;
   texte: string;
+  /** Le verset découpé par règle de tajwid (texte Hafs) ; null sans tajwid. */
+  tajwid: SegmentTajwid[] | null;
   nomLatin: string;
   nomAr: string;
 }
@@ -49,6 +60,8 @@ interface Props {
   lecture: "hafs" | "warsh";
   /** Compte connecté : les réglages du récital se retiennent par compte. */
   compteId: string;
+  /** Mots de ce verset déjà à revoir (formes sans voyelles). */
+  aRevoir: ReadonlySet<string> | null;
   reperes: readonly RepereMot[] | null;
   audio: RefObject<HTMLAudioElement | null>;
   melodie: Melodie | null;
@@ -104,21 +117,6 @@ export function ModeRecital(props: Props) {
       void verrou?.release().catch(() => undefined);
     };
   }, [onFermer]);
-
-  // Plein écran (sans la barre du système) là où le navigateur le permet ; on en sort en fermant le récital.
-  useEffect(() => {
-    const racine = document.documentElement;
-    if (reglages.pleinEcran && !document.fullscreenElement)
-      void racine.requestFullscreen?.({ navigationUI: "hide" }).catch(() => undefined);
-    if (!reglages.pleinEcran && document.fullscreenElement)
-      void document.exitFullscreen().catch(() => undefined);
-  }, [reglages.pleinEcran]);
-  useEffect(
-    () => () => {
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    },
-    [],
-  );
 
   return createPortal(
     <div
@@ -183,6 +181,7 @@ function VersetRecitalAffiche({
   mot,
   joue,
   lecture,
+  aRevoir,
   reperes,
   audio,
   melodie,
@@ -205,13 +204,21 @@ function VersetRecitalAffiche({
   const [touches, setTouches] = useState<ReadonlySet<number>>(new Set());
   const [info, setInfo] = useState<string | null>(null);
   const [carte, setCarte] = useState<"repos" | "creation">("repos");
+  /** Mots marqués pendant cette visite (en plus de ceux déjà à revoir). */
+  const [marques, setMarques] = useState<ReadonlySet<number>>(new Set());
+  /** Dernier mot touché : sa règle de tajwid reste affichée quand la lecture est à l'arrêt. */
+  const [dernierTouche, setDernierTouche] = useState<number | null>(null);
 
   const mots = useMemo(() => {
     if (!verset) return [];
     const bruts = decouperMots(verset.texte).filter((m) => m.mot !== null);
+    // Le tajwid suit les mêmes mots que le texte ; au moindre doute (nombre différent), on s'en passe.
+    const parMot = verset.tajwid ? motsTajwid(verset.tajwid) : null;
+    const segments = parMot && parMot.length === bruts.length ? parMot : null;
     return bruts.map((m, i) => ({
       n: m.mot as number,
       texte: m.texte,
+      segments: segments?.[i] ?? null,
       // Les repères et la phonétique suivent le texte Hafs.
       phonetique:
         lecture === "hafs"
@@ -230,7 +237,7 @@ function VersetRecitalAffiche({
     minuterie: null,
     longue: false,
   });
-  const debutAppui = (texte: string) => {
+  const debutAppui = (texte: string, n: number) => {
     appui.current.longue = false;
     if (appui.current.minuterie) clearTimeout(appui.current.minuterie);
     appui.current.minuterie = setTimeout(() => {
@@ -239,6 +246,7 @@ function VersetRecitalAffiche({
       navigator.vibrate?.(15);
       if (verset && verset.n > 0) {
         onMarquerMot(texte);
+        setMarques((d) => new Set(d).add(n));
         prevenir("Mot ajouté à tes mots à revoir.");
       }
     }, 520);
@@ -252,6 +260,7 @@ function VersetRecitalAffiche({
     annulerAppui();
     if (etaitLongue) return;
     setTouches((t) => new Set(t).add(n));
+    setDernierTouche(n);
     if (voix.etat === "enregistre") voix.arreter();
     onMot(n);
   };
@@ -300,6 +309,26 @@ function VersetRecitalAffiche({
   };
   const afficherCourbe = reglages.courbe || voix.etat !== "repos" || voix.melodie !== null;
   const etiquettes = reglages.phonetique ? mots : mots.map((m) => ({ ...m, phonetique: "" }));
+  const comparaison = useMemo(
+    () =>
+      melodie && voix.melodie && voix.etat !== "enregistre" ? ressemblance(melodie, voix.melodie) : null,
+    [melodie, voix.melodie, voix.etat],
+  );
+
+  // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt).
+  const motFocus = mot ?? dernierTouche;
+  const regles = useMemo(() => {
+    const m = mots.find((x) => x.n === motFocus);
+    if (!m?.segments) return [];
+    const cles = new Set<string>();
+    for (const seg of m.segments) {
+      if (typeof seg === "string") continue;
+      const f = familleTajwid(seg[0]);
+      if (f) cles.add(f);
+    }
+    return FAMILLES_TAJWID.filter((f) => cles.has(f.cle));
+  }, [mots, motFocus]);
+  const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
 
   return (
     <>
@@ -310,6 +339,7 @@ function VersetRecitalAffiche({
             const vu = touches.has(m.n) || e === "actif" || e === "dit";
             const arabeMasque = arabeCache(entrainement, rang, vu);
             const phonMasquee = phonetiqueCachee(entrainement, rang, vu);
+            const revoir = marques.has(m.n) || Boolean(aRevoir?.has(squeletteMot(m.texte)));
             return (
               <button
                 type="button"
@@ -317,7 +347,8 @@ function VersetRecitalAffiche({
                 className="recital-mot"
                 data-etat={e}
                 data-cache={arabeMasque ? "oui" : undefined}
-                onPointerDown={() => debutAppui(m.texte)}
+                data-revoir={revoir ? "oui" : undefined}
+                onPointerDown={() => debutAppui(m.texte, m.n)}
                 onPointerUp={() => finAppui(m.n)}
                 onPointerLeave={annulerAppui}
                 onPointerCancel={annulerAppui}
@@ -326,12 +357,29 @@ function VersetRecitalAffiche({
                   if (ev.key === "Enter" || ev.key === " ") {
                     ev.preventDefault();
                     setTouches((t) => new Set(t).add(m.n));
+                    setDernierTouche(m.n);
                     onMot(m.n);
                   }
                 }}
-                aria-label={arabeMasque ? `Mot ${rang + 1} caché` : m.texte}
+                aria-label={
+                  arabeMasque ? `Mot ${rang + 1} caché` : `${m.texte}${revoir ? " (à revoir)" : ""}`
+                }
               >
-                <span className="recital-arabe">{arabeMasque ? "• • •" : m.texte}</span>
+                <span className="recital-arabe">
+                  {arabeMasque
+                    ? "• • •"
+                    : avecTajwid && m.segments
+                      ? m.segments.map((seg, k) =>
+                          typeof seg === "string" ? (
+                            seg
+                          ) : (
+                            <span key={k} className={`tj tj-${familleTajwid(seg[0]) ?? "aucune"}`}>
+                              {seg[1]}
+                            </span>
+                          ),
+                        )
+                      : m.texte}
+                </span>
                 {reglages.phonetique && m.phonetique && !phonMasquee ? (
                   <span className="recital-phonetique" lang="fr" dir="ltr">
                     {m.phonetique}
@@ -341,6 +389,17 @@ function VersetRecitalAffiche({
             );
           })}
         </div>
+
+        {avecTajwid ? (
+          <div className="recital-regles" role="status" aria-live="polite">
+            {regles.map((f) => (
+              <p key={f.cle} className={`recital-regle tj-fond-${f.cle}`}>
+                <span className="recital-regle-nom">{f.libelle}</span>
+                <span className="recital-regle-aide">{f.aide}</span>
+              </p>
+            ))}
+          </div>
+        ) : null}
 
         {entrainement !== "normal" ? (
           <p className="recital-entrainement" role="status">
@@ -378,6 +437,8 @@ function VersetRecitalAffiche({
             joue={joue}
             voix={voix.melodie}
             enregistre={voix.etat === "enregistre"}
+            comparaison={comparaison}
+            onEffacer={voix.effacer}
           />
         ) : null}
 
@@ -391,7 +452,7 @@ function VersetRecitalAffiche({
           </p>
         ) : voix.melodie ? (
           <p className="recital-courbe-vide" role="status">
-            Lance la récitation pour comparer ta courbe à la sienne.
+            Lance la récitation pour voir où ta mélodie s’en écarte.
           </p>
         ) : info ? (
           <p className="recital-courbe-vide" role="status">
@@ -412,20 +473,10 @@ function VersetRecitalAffiche({
                 {voix.etat === "enregistre" ? (
                   <Square size={16} aria-hidden="true" />
                 ) : (
-                  <Mic size={16} aria-hidden="true" />
+                  <Music size={16} aria-hidden="true" />
                 )}
-                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire ma voix" : "Ma voix"}
+                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire" : "Ma mélodie"}
               </button>
-              {voix.melodie && voix.etat !== "enregistre" ? (
-                <button
-                  type="button"
-                  className="recital-outil"
-                  onClick={voix.effacer}
-                  aria-label="Effacer ma courbe"
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                </button>
-              ) : null}
             </>
           ) : null}
           <button
@@ -488,7 +539,7 @@ function PanneauRecital({
   onRecitateur: (id: string) => void;
   onFermer: () => void;
 }) {
-  const interrupteur = (cle: "phonetique" | "traduction" | "courbe" | "pleinEcran", libelle: string) => (
+  const interrupteur = (cle: "phonetique" | "traduction" | "courbe" | "tajwid", libelle: string) => (
     <label className="recital-ligne">
       <span>{libelle}</span>
       <input
@@ -517,7 +568,7 @@ function PanneauRecital({
         {interrupteur("phonetique", "Phonétique sous chaque mot")}
         {interrupteur("traduction", "Traduction française")}
         {interrupteur("courbe", "Courbe de la mélodie")}
-        {interrupteur("pleinEcran", "Plein écran (sans barre du système)")}
+        {interrupteur("tajwid", "Couleurs et règles du tajwid")}
         <div className="recital-ligne">
           <span>Taille de l’arabe</span>
           <div className="recital-segments" role="group" aria-label="Taille de l’arabe">
@@ -551,12 +602,31 @@ function PanneauRecital({
 }
 
 const LARGEUR = 320;
-const HAUTEUR = 176;
-const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 28 };
+const HAUTEUR = 214;
+const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 46 };
+/** Lignes (hauteur en pixels du dessin) des noms sous la courbe : ils se répartissent pour ne pas se chevaucher. */
+const LIGNES_NOMS = [HAUTEUR - 31, HAUTEUR - 20, HAUTEUR - 9];
 
 interface Trace {
   chemin: string;
   aire: string;
+}
+
+/** Une suite de points reliée par des courbes douces (le trait passe par le milieu de chaque côté). */
+function lisse(p: readonly [number, number][]): string {
+  const f = (v: number) => v.toFixed(1);
+  if (p.length === 2) return `L${f(p[1]![0])} ${f(p[1]![1])} `;
+  let d = "";
+  const milieu = (i: number): [number, number] => [
+    (p[i]![0] + p[i + 1]![0]) / 2,
+    (p[i]![1] + p[i + 1]![1]) / 2,
+  ];
+  d += `L${f(milieu(0)[0])} ${f(milieu(0)[1])} `;
+  for (let k = 1; k < p.length - 1; k++) {
+    const m = milieu(k);
+    d += `Q${f(p[k]![0])} ${f(p[k]![1])} ${f(m[0])} ${f(m[1])} `;
+  }
+  return d + `L${f(p[p.length - 1]![0])} ${f(p[p.length - 1]![1])} `;
 }
 
 /** Le trait (et l'aire dessous) d'une mélodie ; un silence de plus de 3 mesures coupe le trait. */
@@ -567,35 +637,33 @@ function tracer(
   y: (ton: number) => number,
   fond: number,
 ): Trace {
-  let chemin = "";
-  let aire = "";
+  const suites: [number, number][][] = [];
+  let courante: [number, number][] = [];
   let trou = 99;
-  let debutX = 0;
-  let finX = 0;
-  const fermer = () => {
-    if (trou <= 3 || aire === "" || finX === debutX) return;
-    aire += `L${finX.toFixed(1)} ${fond} L${debutX.toFixed(1)} ${fond} Z `;
-  };
   m.tons.forEach((ton, i) => {
     if (ton === null || i * m.pas > duree) {
       trou++;
       return;
     }
-    const px = x(i * m.pas);
-    if (trou > 3) {
-      fermer();
-      debutX = px;
-      chemin += `M${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-      aire += `M${px.toFixed(1)} ${fond} L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-    } else {
-      chemin += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-      aire += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+    if (trou > 3 && courante.length) {
+      suites.push(courante);
+      courante = [];
     }
-    finX = px;
+    // Un point sur deux suffit : le trait est lissé, le tremblement disparaît.
+    if (courante.length === 0 || i % 2 === 0) courante.push([x(i * m.pas), y(ton)]);
     trou = 0;
   });
-  trou = 99;
-  fermer();
+  if (courante.length) suites.push(courante);
+  let chemin = "";
+  let aire = "";
+  for (const p of suites) {
+    if (p.length < 2) continue;
+    const [x0, y0] = p[0]!;
+    const xn = p[p.length - 1]![0];
+    const corps = lisse(p);
+    chemin += `M${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}`;
+    aire += `M${x0.toFixed(1)} ${fond} L${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}L${xn.toFixed(1)} ${fond} Z `;
+  }
   return { chemin, aire };
 }
 
@@ -610,6 +678,8 @@ function CourbeMelodie({
   joue,
   voix,
   enregistre,
+  comparaison,
+  onEffacer,
 }: {
   melodie: Melodie | null;
   etat: EtatMelodie;
@@ -621,6 +691,9 @@ function CourbeMelodie({
   /** La courbe de la voix de l'élève, si elle l'a enregistrée. */
   voix: Melodie | null;
   enregistre: boolean;
+  /** Ressemblance avec la récitation, une fois la prise terminée. */
+  comparaison: Ressemblance | null;
+  onEffacer: () => void;
 }) {
   const curseur = useRef<SVGLineElement>(null);
   const point = useRef<SVGCircleElement>(null);
@@ -652,19 +725,22 @@ function CourbeMelodie({
     };
   }, [melodie, voix]);
 
-  // Étiquettes sous la courbe : la phonétique de chaque mot, à l'instant où il commence (sans chevauchement).
+  // Noms sous la courbe : la phonétique de chaque mot, à l'instant où il commence, répartie sur trois lignes
+  // pour que tous les mots s'affichent sans se chevaucher.
   const etiquettes = useMemo(() => {
     if (!forme || !reperes) return [];
     const parNumero = new Map(mots.map((m) => [m.n, m.phonetique]));
-    const resultat: { x: number; texte: string }[] = [];
-    let dernierX = -99;
+    const resultat: { x: number; y: number; texte: string }[] = [];
+    const finLigne = LIGNES_NOMS.map(() => -99);
     for (const r of reperes) {
       const texte = parNumero.get(r.mot);
       if (!texte) continue;
-      const x = forme.x(r.debut / 1000);
-      if (x - dernierX < 30) continue;
-      resultat.push({ x, texte });
-      dernierX = x;
+      const largeur = texte.length * 4.6 + 3;
+      const debut = Math.min(forme.x(r.debut / 1000), LARGEUR - 2 - largeur);
+      const ligne = finLigne.findIndex((f) => debut >= f + 2);
+      if (ligne < 0) continue;
+      finLigne[ligne] = debut + largeur;
+      resultat.push({ x: debut, y: LIGNES_NOMS[ligne]!, texte });
     }
     return resultat;
   }, [forme, reperes, mots]);
@@ -743,6 +819,20 @@ function CourbeMelodie({
             <rect ref={rogne} x={MARGE.gauche} y="0" width="0" height={HAUTEUR} />
           </clipPath>
         </defs>
+        {comparaison?.ecarts.map((e) => (
+          <rect
+            key={e.debut}
+            className="recital-ecart"
+            x={forme.x(Math.min(e.debut, forme.duree))}
+            y={MARGE.haut}
+            width={Math.max(
+              3,
+              forme.x(Math.min(e.fin, forme.duree)) - forme.x(Math.min(e.debut, forme.duree)),
+            )}
+            height={HAUTEUR - MARGE.haut - MARGE.bas}
+            rx="3"
+          />
+        ))}
         <path className="recital-aire" d={forme.aire} fill={`url(#rc-aire-${identifiant})`} />
         <path className="recital-trace recital-trace-avenir" d={forme.chemin} />
         <path className="recital-trace" d={forme.chemin} clipPath={`url(#rc-fait-${identifiant})`} />
@@ -751,7 +841,7 @@ function CourbeMelodie({
         <circle className="recital-halo" ref={halo} r="9" />
         <circle className="recital-point" ref={point} r="4" />
         {etiquettes.map((e) => (
-          <text key={e.x} className="recital-etiquette" x={e.x} y={HAUTEUR - 9}>
+          <text key={e.x} className="recital-etiquette" x={e.x} y={e.y}>
             {e.texte}
           </text>
         ))}
@@ -760,7 +850,26 @@ function CourbeMelodie({
         <figcaption className="recital-legende">
           <span className="recital-legende-or">Récitateur</span>
           <span className="recital-legende-voix">Toi{enregistre ? " (en cours…)" : ""}</span>
-          <small>Chaque voix est mesurée à partir de sa propre note de base.</small>
+          {voix && !enregistre ? (
+            <button
+              type="button"
+              className="recital-effacer"
+              onClick={onEffacer}
+              aria-label="Effacer ma courbe"
+            >
+              <RotateCcw size={13} aria-hidden="true" /> Effacer
+            </button>
+          ) : null}
+          {comparaison ? (
+            <p className="recital-score">
+              <strong>{comparaison.score} %</strong>
+              <span>
+                {commentaireRessemblance(comparaison.score)}
+                {comparaison.ecarts.length ? " · passages à retravailler en rouge" : ""}
+              </span>
+            </p>
+          ) : null}
+          <small>Chaque voix est mesurée à partir de sa propre note de base ; le score est indicatif.</small>
         </figcaption>
       ) : null}
     </figure>
