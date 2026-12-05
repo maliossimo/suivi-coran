@@ -11,6 +11,8 @@ export interface ReglagesRecital {
   taille: 0 | 1 | 2;
   /** Couleurs du tajwid sur les mots, et nom de la règle du mot récité. */
   tajwid: boolean;
+  /** Explication sous chaque règle (sinon : le nom seul, l'explication s'ouvre d'un toucher). */
+  explications: boolean;
 }
 
 export const REGLAGES_RECITAL: ReglagesRecital = {
@@ -19,6 +21,7 @@ export const REGLAGES_RECITAL: ReglagesRecital = {
   courbe: true,
   taille: 1,
   tajwid: true,
+  explications: false,
 };
 
 const cle = (compteId: string) => `recital-reglages:${compteId}`;
@@ -34,6 +37,7 @@ function lire(compteId: string): ReglagesRecital {
       courbe: b.courbe !== false,
       taille: b.taille === 0 || b.taille === 2 ? b.taille : 1,
       tajwid: b.tajwid !== false,
+      explications: b.explications === true,
     };
   } catch {
     return REGLAGES_RECITAL;

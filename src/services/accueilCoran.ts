@@ -3,7 +3,9 @@ import { ajouterJours } from "@/domain/calendrier";
 import { essaisDuPassage, motsDifficiles, type MotDifficile } from "@/domain/essais";
 import type { Lecture } from "@/domain/lectures";
 import { creerReferentiel, libellePassage, type Passage } from "@/domain/versets";
-import { listerMesEssais } from "@/repositories/essais";
+import { listerMesEssais, listerEssaisEleve } from "@/repositories/essais";
+import { mesUsagesDepuis } from "@/repositories/usagesCoran";
+import { construireRetention, type Retention } from "@/domain/serie";
 import type { Profil } from "@/repositories/profils";
 import { derniereSeanceAvecPassagesAvant } from "@/repositories/seances";
 import { listerSourates } from "@/repositories/sourates";
@@ -27,6 +29,8 @@ export interface AccueilCoran {
   lecture: Lecture;
   /** Le passage de la dernière séance (aujourd'hui compris), sinon null. */
   passage: PassageAReciter | null;
+  /** Série de jours, semaine, petites victoires et récap. */
+  retention: Retention;
 }
 
 /** Une sourate à la fois : le passage s'arrête à la fin de sa première sourate. */
@@ -42,21 +46,26 @@ function bornes(p: Passage, nbVersets: (s: number) => number): { sourate: number
 export async function chargerAccueilCoran(profil: Profil): Promise<AccueilCoran> {
   const lecture: Lecture = profil.lecture ?? "hafs";
   const demain = ajouterJours(aujourdhuiParis(), 1);
-  const [sourates, appr, rev] = await Promise.all([
+  const aujourdhui = aujourdhuiParis();
+  const [sourates, appr, rev, usages, tousEssais] = await Promise.all([
     listerSourates(lecture),
     derniereSeanceAvecPassagesAvant(profil.id, "apprentissage", demain).catch(() => null),
     derniereSeanceAvecPassagesAvant(profil.id, "revision", demain).catch(() => null),
+    mesUsagesDepuis(ajouterJours(aujourdhui, -60)).catch(() => []),
+    listerEssaisEleve(profil.id).catch(() => []),
   ]);
+  const retention = construireRetention(usages, tousEssais, aujourdhui);
   // La plus récente des deux ; à égalité, l'apprentissage (le passage nouveau).
   const seance = !appr ? rev : !rev ? appr : rev.date > appr.date ? rev : appr;
   const p = seance?.passages.at(-1);
-  if (!seance || !p) return { lecture, passage: null };
+  if (!seance || !p) return { lecture, passage: null, retention };
 
   const ref = creerReferentiel(sourates);
   const b = bornes(p, (s) => ref.get(s)?.nbVersets ?? p.versetDebut);
   const essais = await listerMesEssais(profil.id, lecture, b.sourate).catch(() => []);
   return {
     lecture,
+    retention,
     passage: {
       ...b,
       libelle: libellePassage(ref, p),

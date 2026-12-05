@@ -19449,3 +19449,228 @@ button.recital-mot[data-revoir="oui"]::after {
   justify-content: flex-start;
   text-align: left;
 }
+
+/* ---------- 1.85.1 : règles du récital en petites pastilles, l'explication s'ouvre d'un toucher ---------- */
+.recital-regles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  min-height: 2.4em;
+}
+.recital-regles .recital-regle {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, #e2be6e) 60%, transparent);
+}
+.recital-regles .recital-regle[data-ouverte="oui"] {
+  border-radius: 14px;
+  padding-bottom: 6px;
+}
+.recital-regles .recital-regle-nom {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--c, #e2be6e);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.recital-regles .recital-regle-aide {
+  max-width: 22em;
+  padding: 0 14px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* ---------- 1.86.0 : accueil Coran de l'élève (série, semaine, tuiles) ---------- */
+.coran-salut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.coran-salut p {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.coran-salut small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.coran-serie {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #e2be6e 22%, transparent);
+  color: #8a6a1c;
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+.coran-serie.a-sauver {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #e2be6e 70%, transparent);
+}
+:where(:root[data-theme="sombre"]) .coran-serie {
+  color: #e2be6e;
+}
+.coran-victoires {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.coran-victoires li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vert) 14%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.coran-semaine {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--vert) 7%, transparent);
+}
+.coran-semaine-jours {
+  display: flex;
+  justify-content: space-between;
+}
+.coran-jour {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.coran-jour i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vert) 30%, transparent);
+}
+.coran-jour.fait i {
+  background: #e2be6e;
+  box-shadow: none;
+}
+.coran-jour.aujourdhui i {
+  box-shadow: inset 0 0 0 2px #e2be6e;
+}
+.coran-jour.avenir i {
+  opacity: 0.4;
+}
+.coran-jour small {
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+.coran-semaine-resume {
+  margin: 0;
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+.coran-tuiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.coran-tuile {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-height: 84px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--vert) 9%, transparent);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.coran-tuile svg {
+  color: var(--vert);
+}
+.coran-aide {
+  font-size: 0.85rem;
+}
+.coran-aide summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  opacity: 0.8;
+}
+.coran-aide p {
+  margin: 4px 0 8px;
+  opacity: 0.85;
+}
+.rappel-mot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, #e2be6e 20%, transparent);
+  font-size: 0.9rem;
+}
+.rappel-mot span {
+  flex: 1 1 14em;
+}
+.rappel-mot-lien,
+.rappel-mot-fermer {
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+.rappel-mot-lien {
+  background: var(--vert);
+  color: #fff;
+}
+.rappel-mot-fermer {
+  background: transparent;
+  color: inherit;
+}
+.rappel-reglage {
+  font-size: 0.85rem;
+}
+.rappel-reglage summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  opacity: 0.85;
+}
+.rappel-champs {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 8px;
+}
+.rappel-ligne {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.rappel-note {
+  margin: 0;
+  opacity: 0.7;
+}

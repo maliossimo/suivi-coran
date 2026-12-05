@@ -9,6 +9,22 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.86.0] — 2026-12-05
+
+### Ajouté
+
+- Accueil Coran de l'élève refait : un mot de bienvenue, le passage du jour avec un seul gros bouton « Réciter ce passage », quatre tuiles (Lire et écouter, Enchaînements, Ma progression, Réciter), les explications rangées dans une aide repliée.
+- Série de jours indulgente (lire, écouter ou réciter compte ; un jour de repos par semaine est pardonné), semaine en sept points et petit bilan de la semaine comparé à la précédente.
+- Petites victoires du jour (récitations, bon score, progrès sur un passage, paliers de série).
+- Rappel doux dans l'appli : l'élève choisit une heure ; passé cette heure, s'il n'a rien fait, un petit mot l'attend à l'ouverture. Rien n'est envoyé sur le téléphone.
+- Base : fonction `mes_jours_actifs` pour que chaque élève lise ses seuls jours d'activité (la table reste réservée à l'admin), avec test des règles d'accès.
+
+## [1.85.1] — 2026-12-05
+
+### Amélioré
+
+- Mode récital : les règles de tajwid du mot récité s'affichent en petites pastilles (le nom seul) au lieu de grandes cartes ; l'explication s'ouvre d'un toucher sur la pastille, ou pour toutes les règles avec le réglage « Expliquer chaque règle ».
+
 ## [1.85.0] — 2026-12-05
 
 ### Ajouté
