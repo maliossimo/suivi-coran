@@ -178,15 +178,15 @@ const schemaFichier = z.object({
 });
 
 /**
- * Téléchargement hors ligne d'un verset récité (admin) : le serveur va le chercher chez
- * EveryAyah (le navigateur ne peut pas le garder directement). Seuls les dossiers connus
+ * Un verset récité, relayé par le serveur depuis EveryAyah (le navigateur ne peut pas le garder directement ni
+ * l'analyser : mélodie du mode récital). Réservé à ceux qui ouvrent le Coran ; seuls les dossiers connus
  * sont acceptés : ce n'est pas un relais ouvert.
  */
 export async function versetPourHorsLigne(
   acteur: Profil | null,
   parametres: Record<string, string | null>,
 ): Promise<Response> {
-  if (!acteur || acteur.role !== "admin" || !acteur.actif) return new Response(null, { status: 403 });
+  if (!acteur || !peutOuvrirCoran(acteur)) return new Response(null, { status: 403 });
   const p = schemaFichier.safeParse(parametres);
   if (!p.success || !dossierConnu(p.data.dossier)) return new Response(null, { status: 400 });
   const reponse = await fichierEveryAyah(p.data.dossier, p.data.fichier).catch(() => null);
