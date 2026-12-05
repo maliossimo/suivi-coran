@@ -9,8 +9,8 @@ export interface ReglagesRecital {
   courbe: boolean;
   /** Taille de l'arabe : 0 petit, 1 moyen, 2 grand. */
   taille: 0 | 1 | 2;
-  /** Écran sans barre système (là où le navigateur le permet). */
-  pleinEcran: boolean;
+  /** Couleurs du tajwid sur les mots, et nom de la règle du mot récité. */
+  tajwid: boolean;
 }
 
 export const REGLAGES_RECITAL: ReglagesRecital = {
@@ -18,7 +18,7 @@ export const REGLAGES_RECITAL: ReglagesRecital = {
   traduction: true,
   courbe: true,
   taille: 1,
-  pleinEcran: true,
+  tajwid: true,
 };
 
 const cle = (compteId: string) => `recital-reglages:${compteId}`;
@@ -33,7 +33,7 @@ function lire(compteId: string): ReglagesRecital {
       traduction: b.traduction !== false,
       courbe: b.courbe !== false,
       taille: b.taille === 0 || b.taille === 2 ? b.taille : 1,
-      pleinEcran: b.pleinEcran !== false,
+      tajwid: b.tajwid !== false,
     };
   } catch {
     return REGLAGES_RECITAL;
