@@ -18886,3 +18886,35 @@ html[data-plein-ecran] .coran-zoom-boutons button {
     animation: none;
   }
 }
+
+/* ---------- 1.82.1 : la barre du lecteur tient sur un téléphone, avec le bouton du mode récital ---------- */
+.coran-bouton-recital {
+  border: 1px solid color-mix(in srgb, var(--or, #c9a24a) 65%, transparent);
+  border-radius: 999px;
+  color: var(--or, #c9a24a);
+}
+.coran-bouton-recital:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--or, #c9a24a) 16%, transparent);
+}
+@media (max-width: 460px) {
+  .coran-barre-ligne {
+    gap: 3px;
+  }
+  .coran-barre-ligne > .coran-bouton {
+    width: 38px;
+    height: 40px;
+  }
+  .coran-barre-ligne > .coran-bouton.coran-lecture {
+    width: 46px;
+    height: 46px;
+  }
+  .coran-barre-ligne > .coran-reciter-bouton {
+    width: 38px;
+  }
+  /* Le nom du récitateur cède la place plutôt que de pousser les boutons hors de la barre. */
+  .coran-barre-ligne > .coran-barre-infos {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+}

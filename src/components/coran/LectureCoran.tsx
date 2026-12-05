@@ -911,7 +911,7 @@ export function LectureCoran({
           {recitation?.suivi && !ecouteSeule && versetRecital ? (
             <button
               type="button"
-              className="coran-bouton"
+              className="coran-bouton coran-bouton-recital"
               onClick={() => setRecital(true)}
               aria-haspopup="dialog"
               aria-label="Mode récital"
