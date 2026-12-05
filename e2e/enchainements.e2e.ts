@@ -3,7 +3,7 @@ import { capture, COMPTES, expect, seConnecter, test } from "./outils";
 test("tester les enchaînements : la fin d'un verset connu, la réponse, le score", async ({ page }) => {
   await seConnecter(page, COMPTES.eleveA, /\/eleve/);
   await page.goto("/eleve/coran");
-  await page.getByRole("link", { name: "M’entraîner" }).click();
+  await page.getByRole("link", { name: "Enchaînements" }).click();
   await expect(page).toHaveURL(/\/eleve\/coran\/enchainements/);
 
   // Inès connaît Al-Mulk 1-10 (sa fiche) : la question porte sur Al-Mulk.
