@@ -860,6 +860,18 @@ select pg_temp.attendu(
   'usage du Coran : l''admin voit les lectures comptées (un type inconnu est ignoré)');
 select pg_temp.console();
 
+-- Jours d'activité : chacun ne lit que les siens, par la fonction (la table reste réservée à l'admin).
+select pg_temp.en_tant_que('a0000000-0000-0000-0000-000000000001');
+select pg_temp.attendu(
+  (select coalesce(sum(nombre), 0) from public.mes_jours_actifs('2000-01-01')) = 2
+  and (select count(*) from public.mes_jours_actifs('2000-01-01')) = 1,
+  'jours actifs : l''élève retrouve ses propres lectures, et elles seules');
+select pg_temp.en_tant_que('a0000000-0000-0000-0000-000000000002');
+select pg_temp.attendu(
+  (select count(*) from public.mes_jours_actifs('2000-01-01')) = 0,
+  'jours actifs : un autre élève ne voit pas les jours des autres');
+select pg_temp.console();
+
 -- Invitation avec une classe : l'élève y entre dès la création de son compte.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000003', 'eleve3.a@test.local',
