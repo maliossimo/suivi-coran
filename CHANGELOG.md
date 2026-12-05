@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.85.1] — 2026-12-05
+
+### Amélioré
+
+- Mode récital : les règles de tajwid du mot récité s'affichent en petites pastilles (le nom seul) au lieu de grandes cartes ; l'explication s'ouvre d'un toucher sur la pastille, ou pour toutes les règles avec le réglage « Expliquer chaque règle ».
+
 ## [1.85.0] — 2026-12-05
 
 ### Ajouté
