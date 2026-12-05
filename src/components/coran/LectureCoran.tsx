@@ -499,8 +499,11 @@ export function LectureCoran({
     if (!cleRecital) return null;
     const [s, n] = cleRecital.split(":").map(Number) as [number, number];
     const bloc = blocs.find((b) => b.sourate === s);
-    const texte = n === 0 ? bloc?.basmala : bloc?.versets.find((v) => v.n === n)?.texte;
-    return bloc && texte ? { sourate: s, n, texte, nomLatin: bloc.nomLatin, nomAr: bloc.nomAr } : null;
+    const verset = n === 0 ? null : bloc?.versets.find((v) => v.n === n);
+    const texte = n === 0 ? bloc?.basmala : verset?.texte;
+    return bloc && texte
+      ? { sourate: s, n, texte, tajwid: verset?.tajwid ?? null, nomLatin: bloc.nomLatin, nomAr: bloc.nomAr }
+      : null;
   }, [cleRecital, blocs]);
   const adresseMelodie = useCallback(
     (p: Piste | undefined) => {
@@ -992,10 +995,7 @@ export function LectureCoran({
             aria-haspopup="dialog"
           >
             <AudioWaveform size={18} aria-hidden="true" />
-            <span>
-              <strong>Mode récital</strong>
-              <small>Mots, phonétique, traduction et mélodie</small>
-            </span>
+            <strong>Mode récital</strong>
             <ChevronUp size={18} aria-hidden="true" />
           </button>
         ) : null}
@@ -1285,6 +1285,7 @@ export function LectureCoran({
           nomRecitateur={recitation.nom}
           lecture={lecture}
           compteId={compteId ?? "local"}
+          aRevoir={cleRecital ? (aRevoirParVerset.get(cleRecital) ?? null) : null}
           reperes={reperesAffiches}
           audio={audio}
           melodie={melodie}

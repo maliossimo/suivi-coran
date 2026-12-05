@@ -18982,6 +18982,7 @@ html[data-plein-ecran] .coran-zoom-boutons button {
   line-height: 1.25;
 }
 .coran-pastille-recital strong {
+  flex: 1;
   font-size: var(--t-s);
 }
 .coran-pastille-recital small {
@@ -19117,7 +19118,8 @@ button.recital-mot[data-cache="oui"] .recital-arabe {
   color: rgba(241, 234, 214, 0.75);
   font-size: 12px;
 }
-.recital-legende span::before {
+.recital-legende-or::before,
+.recital-legende-voix::before {
   display: inline-block;
   width: 14px;
   height: 3px;
@@ -19127,7 +19129,7 @@ button.recital-mot[data-cache="oui"] .recital-arabe {
   vertical-align: middle;
   content: "";
 }
-.recital-legende .recital-legende-voix::before {
+.recital-legende-voix::before {
   background: #7fd6c2;
 }
 .recital-legende small {
@@ -19223,4 +19225,168 @@ button.recital-mot[data-cache="oui"] .recital-arabe {
 .recital-segments button[aria-pressed="true"] {
   background: #e2be6e;
   color: #123c2e;
+}
+
+/* ---------- 1.84 : récital plus rempli, une ligne de boutons, tajwid, score de ressemblance ---------- */
+.recital {
+  --tj-madd-2: #7ea1ff;
+  --tj-madd-246: #9aa2ff;
+  --tj-madd-45: #6f8cff;
+  --tj-madd-6: #b4b9ff;
+  --tj-ghunna: #ff9d4d;
+  --tj-ikhfa: #d977ec;
+  --tj-idgham: #3cc59e;
+  --tj-idgham-sans: #e0c25a;
+  --tj-iqlab: #5fd3ff;
+  --tj-izhar: #f48fb1;
+  --tj-qalqala: #ff6268;
+  --tj-muette: #8d9893;
+}
+.recital-corps {
+  gap: 22px;
+}
+.recital-arabe {
+  font-size: clamp(34px, 9.8vw, 54px);
+}
+.recital[data-taille="0"] .recital-arabe {
+  font-size: clamp(28px, 8vw, 40px);
+}
+.recital[data-taille="2"] .recital-arabe {
+  font-size: clamp(42px, 12vw, 66px);
+}
+.recital-phonetique {
+  font-size: 14px;
+}
+.recital-traduction {
+  font-size: 17px;
+}
+.recital-regles {
+  display: grid;
+  gap: 6px;
+  min-height: 3.4em;
+  align-content: start;
+}
+.recital-regle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c, #e2be6e) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--c, #e2be6e);
+  text-align: center;
+}
+.recital-regle-nom {
+  color: var(--c, #e2be6e);
+  font-size: 14px;
+  font-weight: 650;
+}
+.recital-regle-aide {
+  color: rgba(241, 234, 214, 0.85);
+  font-size: 13px;
+}
+
+.recital-regle.tj-fond-madd-2 {
+  --c: var(--tj-madd-2);
+}
+.recital-regle.tj-fond-madd-246 {
+  --c: var(--tj-madd-246);
+}
+.recital-regle.tj-fond-madd-45 {
+  --c: var(--tj-madd-45);
+}
+.recital-regle.tj-fond-madd-6 {
+  --c: var(--tj-madd-6);
+}
+.recital-regle.tj-fond-ghunna {
+  --c: var(--tj-ghunna);
+}
+.recital-regle.tj-fond-ikhfa {
+  --c: var(--tj-ikhfa);
+}
+.recital-regle.tj-fond-idgham {
+  --c: var(--tj-idgham);
+}
+.recital-regle.tj-fond-idgham-sans {
+  --c: var(--tj-idgham-sans);
+}
+.recital-regle.tj-fond-iqlab {
+  --c: var(--tj-iqlab);
+}
+.recital-regle.tj-fond-izhar {
+  --c: var(--tj-izhar);
+}
+.recital-regle.tj-fond-qalqala {
+  --c: var(--tj-qalqala);
+}
+.recital-regle.tj-fond-muette {
+  --c: var(--tj-muette);
+}
+button.recital-mot[data-revoir="oui"] {
+  position: relative;
+}
+button.recital-mot[data-revoir="oui"]::after {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e2be6e;
+  box-shadow: 0 0 0 2px #09120f;
+  content: "";
+}
+.recital-outils {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.recital-outil {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 10px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.recital-ecart {
+  fill: rgba(255, 110, 110, 0.18);
+}
+.recital-effacer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid rgba(241, 234, 214, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(241, 234, 214, 0.85);
+  font: inherit;
+  font-size: 12px;
+}
+.recital-score {
+  display: flex;
+  flex-basis: 100%;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+.recital-score strong {
+  color: #7fd6c2;
+  font-size: 26px;
+  line-height: 1;
+}
+.recital-score span {
+  max-width: 17em;
+  color: rgba(241, 234, 214, 0.85);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+}
+.coran-pastille-recital {
+  min-height: 38px;
+  padding: 4px 12px;
 }

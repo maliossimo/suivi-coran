@@ -10,7 +10,7 @@ const F_MIN = 70;
 const F_MAX = 500;
 const SEUIL_YIN = 0.15;
 /** Une fenêtre est « voisée » si sa force dépasse cette part de la voix la plus forte du verset. */
-const PART_ENERGIE = 0.06;
+const PART_ENERGIE = 0.09;
 /** Une suite de mesures plus courte que cela (75 ms) est un parasite, pas une note. */
 const MESURES_MIN = 3;
 
@@ -142,11 +142,11 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
     if (fin - debut < MESURES_MIN) for (let k = debut; k < fin; k++) net[k] = null;
     debut = fin;
   }
-  // Médiane de 7 (retire les à-coups), puis moyenne de 3 (adoucit le trait).
+  // Médiane de 11 (retire les à-coups), puis moyenne de 5 (adoucit le trait).
   const mediane7 = net.map((v, i) => {
     if (v === null || v === undefined) return null;
     const voisins: number[] = [];
-    for (let k = i - 3; k <= i + 3; k++) {
+    for (let k = i - 5; k <= i + 5; k++) {
       const w = net[k];
       if (w !== null && w !== undefined) voisins.push(w);
     }
@@ -154,7 +154,7 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
   });
   const tons = mediane7.map((v, i) => {
     if (v === null) return null;
-    const voisins = [mediane7[i - 1], v, mediane7[i + 1]].filter(
+    const voisins = [mediane7[i - 2], mediane7[i - 1], v, mediane7[i + 1], mediane7[i + 2]].filter(
       (w): w is number => w !== null && w !== undefined,
     );
     const moyenne = voisins.reduce((a, b) => a + b, 0) / voisins.length;

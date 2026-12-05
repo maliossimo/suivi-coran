@@ -9,6 +9,24 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.84.0] — 2026-12-05
+
+### Ajouté
+
+- Mode récital, tajwid : les mots reprennent les couleurs des règles du tajwid, et la règle du mot récité (ou touché) s'affiche dessous avec ce qu'il faut faire (« Madd naturel (2 temps) — allonger de 2 temps »). Un réglage permet de les masquer.
+- Mode récital, « Ma mélodie » : un score de ressemblance avec la récitation (le rythme peut différer, seule la forme de la mélodie compte) et, en rouge pâle sur la courbe, les passages où elle s'écarte.
+- Mode récital : un point doré marque les mots à revoir (ceux marqués par un appui long et ceux ratés en récitant).
+
+### Amélioré
+
+- Mode récital, courbe : plus haute, trait lissé (fini le tremblement), noms des mots sur trois lignes pour qu'ils s'affichent tous, silences et fin de verset mieux écartés.
+- Mode récital : l'arabe est plus grand, les trois boutons du bas tiennent sur une seule ligne, « Effacer » passe sous la courbe, et l'enregistrement de la voix s'appelle « Ma mélodie » (icône note) pour ne plus ressembler au micro « Réciter ».
+- Page de lecture : la pastille « Mode récital » est plus fine (une seule ligne, sans sous-titre) et prend moins de place au-dessus du texte.
+
+### Supprimé
+
+- Mode récital : le plein écran (et son message d'Android « Faites glisser votre doigt… ») est retiré.
+
 ## [1.83.0] — 2026-12-05
 
 ### Ajouté
