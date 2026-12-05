@@ -9,6 +9,23 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.83.0] — 2026-12-05
+
+### Ajouté
+
+- Mode récital, accès : un vrai bouton « Mode récital » au-dessus de la barre du lecteur, un glissement vers le haut sur la barre, et « Mode récital » dans le menu d'un verset (touche le verset). Le récital s'ouvre sur le verset qu'on avait sous les yeux ; en le fermant, on retrouve ce verset dans le texte, la lecture continue.
+- Mode récital, mots : toucher un mot place la récitation dessus ; un appui long le marque comme difficile (il rejoint les « mots à revoir », sans compter comme une récitation).
+- Mode récital, entraînement : « S'entraîner » cache un tiers, deux tiers ou tous les mots (ou ne laisse que la phonétique) ; toucher un mot le montre, et les mots se dévoilent à mesure qu'ils sont récités.
+- Mode récital, « Ma voix » : le micro écoute la récitation de l'élève et trace sa courbe par-dessus celle du récitateur (chaque voix à partir de sa propre note de base). Rien n'est enregistré ni envoyé.
+- Mode récital, partage : « Partager » crée une carte image du verset (arabe, traduction, sourate) à envoyer ou à enregistrer.
+- Mode récital, réglages (roue en haut à gauche) : phonétique, traduction et courbe à afficher ou non, taille de l'arabe, plein écran sans barre du système, choix du récitateur sans quitter l'écran. Ils sont retenus par compte.
+
+### Amélioré
+
+- Mode récital : passage d'un verset au suivant avec une transition douce ; la courbe du verset suivant est déjà calculée.
+- Mode récital : quand la courbe manque, un message dit pourquoi (analyse en cours, hors ligne, voix trop faible) et propose « Réessayer ».
+- Mode récital : l'écran ne relance plus la demande d'écran allumé à chaque image.
+
 ## [1.82.2] — 2026-12-05
 
 ### Corrigé

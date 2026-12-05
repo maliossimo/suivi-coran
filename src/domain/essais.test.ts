@@ -4,6 +4,7 @@ import {
   fautesAGarder,
   motsARevoir,
   motsDifficiles,
+  REGLE_MARQUE,
   squeletteMot,
   type Essai,
 } from "./essais";
@@ -107,5 +108,27 @@ describe("squeletteMot", () => {
     // Graphie du moteur (sukûn U+0652) et du Complexe (sukûn U+06E1) : même mot.
     expect(squeletteMot("ٱلْعَٰلَمِينَ")).toBe(squeletteMot("ٱلۡعَٰلَمِينَ"));
     expect(squeletteMot("إِنَّ")).toBe(squeletteMot("ان"));
+  });
+});
+
+describe("marquage d'un mot par l'élève", () => {
+  const marque = (verset: number, mot: string, quand: string): Essai => ({
+    sourate: 2,
+    du: verset,
+    au: verset,
+    score: 0,
+    fautes: [{ verset, mot, regle: REGLE_MARQUE }],
+    quand,
+  });
+  it("n'entre pas dans les scores d'un passage", () => {
+    expect(essaisDuPassage([marque(5, "x", "2026-12-01")], 2, 1, 10)).toEqual([]);
+  });
+  it("met le mot à revoir, et un autre marquage ne le fait pas disparaître", () => {
+    const essais = [
+      marque(5, "كتب", "2026-12-01"),
+      marque(5, "هدى", "2026-12-02"),
+      marque(5, "هدى", "2026-12-03"),
+    ];
+    expect(motsARevoir(essais, 2).map((m) => m.mot)).toContain("كتب");
   });
 });

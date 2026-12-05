@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import {
   essaisDuPassage,
+  REGLE_MARQUE,
   motsARevoir,
   motsDifficiles,
   type MotARevoir,
@@ -38,13 +39,38 @@ const schemaEssai = schemaPassage.and(
 );
 
 /** Garde un essai du mode Réciter (en silence : un échec ne gêne pas l'élève). */
-export async function garderEssai(profil: Profil | null, brut: unknown): Promise<void> {
+export async function garderEssai(profil: Profil | null, brut: unknown, compter = true): Promise<void> {
   if (!profil || !profil.actif || !peutOuvrirCoran(profil)) return;
   const e = schemaEssai.safeParse(brut);
   if (!e.success) return;
   await enregistrerEssai(e.data).catch(() => undefined);
   // Compteur « qui utilise le Coran » (administration).
-  await noterUsageCoran("recitation", e.data.sourate).catch(() => undefined);
+  if (compter) await noterUsageCoran("recitation", e.data.sourate).catch(() => undefined);
+}
+
+const schemaMarque = z.object({
+  lecture: z.enum(["hafs", "warsh"]),
+  sourate: z.number().int().min(1).max(114),
+  verset: z.number().int().min(1).max(286),
+  mot: z.string().min(1).max(60),
+});
+
+/** L'élève marque un mot comme difficile (mode récital) : il rejoint les mots à revoir, sans compter comme essai. */
+export async function marquerMotDifficile(profil: Profil | null, brut: unknown): Promise<void> {
+  const m = schemaMarque.safeParse(brut);
+  if (!m.success) return;
+  await garderEssai(
+    profil,
+    {
+      lecture: m.data.lecture,
+      sourate: m.data.sourate,
+      du: m.data.verset,
+      au: m.data.verset,
+      score: 0,
+      fautes: [{ verset: m.data.verset, mot: m.data.mot, regle: REGLE_MARQUE }],
+    },
+    false,
+  );
 }
 
 export interface HistoriquePassage {

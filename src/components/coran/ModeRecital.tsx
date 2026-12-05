@@ -1,11 +1,34 @@
 "use client";
 
-import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, type RefObject } from "react";
+import {
+  EyeOff,
+  Mic,
+  Pause,
+  Play,
+  RotateCcw,
+  Settings2,
+  Share2,
+  SkipBack,
+  SkipForward,
+  Square,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { decouperMots, type RepereMot } from "@/domain/coran";
 import type { Melodie } from "@/domain/melodie";
 import { phonetiqueMot } from "@/domain/phonetique";
+import {
+  arabeCache,
+  ENTRAINEMENTS,
+  LIBELLE_ENTRAINEMENT,
+  phonetiqueCachee,
+  type Entrainement,
+} from "@/domain/recital";
+import { carteVerset, partagerCarte } from "./carteVerset";
+import { microPossible, useMaVoix } from "./maVoix";
+import type { EtatMelodie } from "./melodie";
+import { useReglagesRecital, type ReglagesRecital } from "./reglagesRecital";
 import { useTraduction } from "./traduction";
 
 export interface VersetRecital {
@@ -17,57 +40,46 @@ export interface VersetRecital {
   nomAr: string;
 }
 
-/**
- * Mode récital : un écran sombre pour suivre la récitation, le mot dit en doré, sa phonétique dessous,
- * la traduction du verset et la courbe de la mélodie de la voix.
- */
-export function ModeRecital({
-  verset,
-  mot,
-  joue,
-  nomRecitateur,
-  lecture,
-  reperes,
-  audio,
-  melodie,
-  onBasculer,
-  onPrecedent,
-  onSuivant,
-  onFermer,
-}: {
+interface Props {
   verset: VersetRecital | null;
   /** Numéro (à partir de 1) du mot récité en ce moment ; null avant le premier mot. */
   mot: number | null;
   joue: boolean;
   nomRecitateur: string;
   lecture: "hafs" | "warsh";
+  /** Compte connecté : les réglages du récital se retiennent par compte. */
+  compteId: string;
   reperes: readonly RepereMot[] | null;
   audio: RefObject<HTMLAudioElement | null>;
   melodie: Melodie | null;
+  etatMelodie: EtatMelodie;
+  onReessayerMelodie: () => void;
+  /** Récitateurs verset par verset, pour en changer sans quitter l'écran. */
+  recitateurs: { valeur: string; libelle: string }[];
+  recitateurId: string | null;
+  onRecitateur: (id: string) => void;
   onBasculer: () => void;
   onPrecedent: () => void;
   onSuivant: () => void;
+  /** Toucher un mot : la récitation s'y place. */
+  onMot: (n: number) => void;
+  /** Appui long sur un mot : il rejoint les mots à revoir. */
+  onMarquerMot: (texte: string) => void;
   onFermer: () => void;
-}) {
-  const traduction = useTraduction(
-    lecture,
-    verset?.sourate ?? null,
-    verset && verset.n > 0 ? verset.n : null,
-  );
+}
 
-  const mots = useMemo(() => {
-    if (!verset) return [];
-    const bruts = decouperMots(verset.texte).filter((m) => m.mot !== null);
-    return bruts.map((m, i) => ({
-      n: m.mot as number,
-      texte: m.texte,
-      // Les repères et la phonétique suivent le texte Hafs.
-      phonetique:
-        lecture === "hafs"
-          ? phonetiqueMot(m.texte, { apresMot: i > 0, finDeVerset: i === bruts.length - 1 })
-          : "",
-    }));
-  }, [verset, lecture]);
+/**
+ * Mode récital : un écran sombre pour suivre la récitation, le mot dit en doré, sa phonétique dessous,
+ * la traduction du verset et la courbe de la mélodie de la voix (avec, si on le veut, celle de sa propre voix).
+ */
+export function ModeRecital(props: Props) {
+  const { verset, lecture, compteId } = props;
+  // La fonction de fermeture change à chaque affichage : on la garde dans une réserve pour ne pas relancer les effets.
+  const fermer = useRef(props.onFermer);
+  fermer.current = props.onFermer;
+  const onFermer = useCallback(() => fermer.current(), []);
+  const { reglages, modifier } = useReglagesRecital(compteId);
+  const [panneau, setPanneau] = useState(false);
 
   // L'écran reste allumé pendant le récital ; la page derrière ne défile pas.
   useEffect(() => {
@@ -93,10 +105,39 @@ export function ModeRecital({
     };
   }, [onFermer]);
 
-  const etat = (n: number) => (mot === null ? "repos" : n < mot ? "dit" : n === mot ? "actif" : "a-venir");
+  // Plein écran (sans la barre du système) là où le navigateur le permet ; on en sort en fermant le récital.
+  useEffect(() => {
+    const racine = document.documentElement;
+    if (reglages.pleinEcran && !document.fullscreenElement)
+      void racine.requestFullscreen?.({ navigationUI: "hide" }).catch(() => undefined);
+    if (!reglages.pleinEcran && document.fullscreenElement)
+      void document.exitFullscreen().catch(() => undefined);
+  }, [reglages.pleinEcran]);
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    },
+    [],
+  );
 
   return createPortal(
-    <div className="recital" data-lecture={lecture} role="dialog" aria-modal="true" aria-label="Mode récital">
+    <div
+      className="recital"
+      data-lecture={lecture}
+      data-taille={reglages.taille}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mode récital"
+    >
+      <button
+        type="button"
+        className="recital-reglages-bouton"
+        onClick={() => setPanneau(true)}
+        aria-label="Réglages du mode récital"
+        aria-haspopup="dialog"
+      >
+        <Settings2 size={20} aria-hidden="true" />
+      </button>
       <button type="button" className="recital-fermer" onClick={onFermer} aria-label="Fermer le mode récital">
         <X size={22} aria-hidden="true" />
       </button>
@@ -112,24 +153,203 @@ export function ModeRecital({
             سورة {verset.nomAr}
           </p>
         ) : null}
-        <p className="recital-recitateur">Récitation : {nomRecitateur}</p>
+        <p className="recital-recitateur">Récitation : {props.nomRecitateur}</p>
       </header>
 
+      <VersetRecitalAffiche
+        key={verset ? `${verset.sourate}:${verset.n}` : "vide"}
+        {...props}
+        reglages={reglages}
+      />
+
+      {panneau ? (
+        <PanneauRecital
+          reglages={reglages}
+          modifier={modifier}
+          recitateurs={props.recitateurs}
+          recitateurId={props.recitateurId}
+          onRecitateur={props.onRecitateur}
+          onFermer={() => setPanneau(false)}
+        />
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
+/** Le contenu d'un verset : repart de zéro (mots touchés, voix de l'élève) à chaque nouveau verset. */
+function VersetRecitalAffiche({
+  verset,
+  mot,
+  joue,
+  lecture,
+  reperes,
+  audio,
+  melodie,
+  etatMelodie,
+  onReessayerMelodie,
+  onBasculer,
+  onPrecedent,
+  onSuivant,
+  onMot,
+  onMarquerMot,
+  reglages,
+}: Props & { reglages: ReglagesRecital }) {
+  const traduction = useTraduction(
+    lecture,
+    verset?.sourate ?? null,
+    verset && verset.n > 0 ? verset.n : null,
+  );
+  const voix = useMaVoix();
+  const [entrainement, setEntrainement] = useState<Entrainement>("normal");
+  const [touches, setTouches] = useState<ReadonlySet<number>>(new Set());
+  const [info, setInfo] = useState<string | null>(null);
+  const [carte, setCarte] = useState<"repos" | "creation">("repos");
+
+  const mots = useMemo(() => {
+    if (!verset) return [];
+    const bruts = decouperMots(verset.texte).filter((m) => m.mot !== null);
+    return bruts.map((m, i) => ({
+      n: m.mot as number,
+      texte: m.texte,
+      // Les repères et la phonétique suivent le texte Hafs.
+      phonetique:
+        lecture === "hafs"
+          ? phonetiqueMot(m.texte, { apresMot: i > 0, finDeVerset: i === bruts.length - 1 })
+          : "",
+    }));
+  }, [verset, lecture]);
+
+  const prevenir = (texte: string) => {
+    setInfo(texte);
+    setTimeout(() => setInfo((t) => (t === texte ? null : t)), 3200);
+  };
+
+  // Toucher un mot : on s'y place (et on le voit, s'il était caché). Appui long : mot à revoir.
+  const appui = useRef<{ minuterie: ReturnType<typeof setTimeout> | null; longue: boolean }>({
+    minuterie: null,
+    longue: false,
+  });
+  const debutAppui = (texte: string) => {
+    appui.current.longue = false;
+    if (appui.current.minuterie) clearTimeout(appui.current.minuterie);
+    appui.current.minuterie = setTimeout(() => {
+      appui.current.minuterie = null;
+      appui.current.longue = true;
+      navigator.vibrate?.(15);
+      if (verset && verset.n > 0) {
+        onMarquerMot(texte);
+        prevenir("Mot ajouté à tes mots à revoir.");
+      }
+    }, 520);
+  };
+  const annulerAppui = () => {
+    if (appui.current.minuterie) clearTimeout(appui.current.minuterie);
+    appui.current.minuterie = null;
+  };
+  const finAppui = (n: number) => {
+    const etaitLongue = appui.current.longue;
+    annulerAppui();
+    if (etaitLongue) return;
+    setTouches((t) => new Set(t).add(n));
+    if (voix.etat === "enregistre") voix.arreter();
+    onMot(n);
+  };
+
+  const jouerOuPause = () => {
+    if (voix.etat === "enregistre") voix.arreter();
+    onBasculer();
+  };
+
+  const basculerVoix = () => {
+    if (voix.etat === "enregistre") {
+      voix.arreter();
+      return;
+    }
+    if (joue) onBasculer(); // le micro n'écoute pas la récitation : on la met en pause
+    void voix.demarrer();
+  };
+
+  const partager = async () => {
+    if (!verset) return;
+    setCarte("creation");
+    try {
+      const blob = await carteVerset({
+        arabe: verset.texte.replace(/[۝٠-٩]+\s*$/u, "").trim(),
+        traduction: traduction?.texte.replace(/\s*\[\d+\]/g, "").trim() || null,
+        titre: `Sourate ${verset.nomLatin} · verset ${verset.n}`,
+        nomArabe: verset.nomAr,
+        lecture,
+        source: traduction
+          ? `Muhammad Hamidullah · ${traduction.source.editeur}${traduction.source.version ? ` (v. ${traduction.source.version})` : ""}`
+          : null,
+      });
+      const resultat = await partagerCarte(blob, `coran-${verset.sourate}-${verset.n}`);
+      if (resultat === "telecharge") prevenir("Image enregistrée dans tes téléchargements.");
+    } catch {
+      prevenir("L’image n’a pas pu être créée.");
+    } finally {
+      setCarte("repos");
+    }
+  };
+
+  const etat = (n: number) => (mot === null ? "repos" : n < mot ? "dit" : n === mot ? "actif" : "a-venir");
+  const suivant = () => {
+    const i = ENTRAINEMENTS.indexOf(entrainement);
+    setEntrainement(ENTRAINEMENTS[(i + 1) % ENTRAINEMENTS.length]!);
+  };
+  const afficherCourbe = reglages.courbe || voix.etat !== "repos" || voix.melodie !== null;
+  const etiquettes = reglages.phonetique ? mots : mots.map((m) => ({ ...m, phonetique: "" }));
+
+  return (
+    <>
       <div className="recital-corps">
         <div className="recital-mots" lang="ar" dir="rtl">
-          {mots.map((m) => (
-            <span key={m.n} className="recital-mot" data-etat={etat(m.n)}>
-              <span className="recital-arabe">{m.texte}</span>
-              {m.phonetique ? (
-                <span className="recital-phonetique" lang="fr" dir="ltr">
-                  {m.phonetique}
-                </span>
-              ) : null}
-            </span>
-          ))}
+          {mots.map((m, rang) => {
+            const e = etat(m.n);
+            const vu = touches.has(m.n) || e === "actif" || e === "dit";
+            const arabeMasque = arabeCache(entrainement, rang, vu);
+            const phonMasquee = phonetiqueCachee(entrainement, rang, vu);
+            return (
+              <button
+                type="button"
+                key={m.n}
+                className="recital-mot"
+                data-etat={e}
+                data-cache={arabeMasque ? "oui" : undefined}
+                onPointerDown={() => debutAppui(m.texte)}
+                onPointerUp={() => finAppui(m.n)}
+                onPointerLeave={annulerAppui}
+                onPointerCancel={annulerAppui}
+                onContextMenu={(ev) => ev.preventDefault()}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    setTouches((t) => new Set(t).add(m.n));
+                    onMot(m.n);
+                  }
+                }}
+                aria-label={arabeMasque ? `Mot ${rang + 1} caché` : m.texte}
+              >
+                <span className="recital-arabe">{arabeMasque ? "• • •" : m.texte}</span>
+                {reglages.phonetique && m.phonetique && !phonMasquee ? (
+                  <span className="recital-phonetique" lang="fr" dir="ltr">
+                    {m.phonetique}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
 
-        {traduction ? (
+        {entrainement !== "normal" ? (
+          <p className="recital-entrainement" role="status">
+            <EyeOff size={14} aria-hidden="true" />
+            {LIBELLE_ENTRAINEMENT[entrainement]} · touche un mot pour le voir
+          </p>
+        ) : null}
+
+        {reglages.traduction && traduction ? (
           <p className="recital-traduction">
             {traduction.texte.split(/(\[\d+\])/).map((morceau, i) =>
               /^\[\d+\]$/.test(morceau) ? (
@@ -147,7 +367,89 @@ export function ModeRecital({
           </p>
         ) : null}
 
-        <CourbeMelodie melodie={melodie} reperes={reperes} mots={mots} audio={audio} joue={joue} />
+        {afficherCourbe ? (
+          <CourbeMelodie
+            melodie={melodie}
+            etat={etatMelodie}
+            onReessayer={onReessayerMelodie}
+            reperes={reperes}
+            mots={etiquettes}
+            audio={audio}
+            joue={joue}
+            voix={voix.melodie}
+            enregistre={voix.etat === "enregistre"}
+          />
+        ) : null}
+
+        {voix.erreur ? (
+          <p className="recital-courbe-vide" role="alert">
+            {voix.erreur}
+          </p>
+        ) : voix.etat === "enregistre" ? (
+          <p className="recital-courbe-vide" role="status">
+            Je t’écoute : récite maintenant (la récitation est en pause).
+          </p>
+        ) : voix.melodie ? (
+          <p className="recital-courbe-vide" role="status">
+            Lance la récitation pour comparer ta courbe à la sienne.
+          </p>
+        ) : info ? (
+          <p className="recital-courbe-vide" role="status">
+            {info}
+          </p>
+        ) : null}
+
+        <div className="recital-outils">
+          {microPossible() && melodie ? (
+            <>
+              <button
+                type="button"
+                className={voix.etat === "enregistre" ? "recital-outil enregistre" : "recital-outil"}
+                onClick={basculerVoix}
+                disabled={voix.etat === "autorisation"}
+                aria-pressed={voix.etat === "enregistre"}
+              >
+                {voix.etat === "enregistre" ? (
+                  <Square size={16} aria-hidden="true" />
+                ) : (
+                  <Mic size={16} aria-hidden="true" />
+                )}
+                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire ma voix" : "Ma voix"}
+              </button>
+              {voix.melodie && voix.etat !== "enregistre" ? (
+                <button
+                  type="button"
+                  className="recital-outil"
+                  onClick={voix.effacer}
+                  aria-label="Effacer ma courbe"
+                >
+                  <RotateCcw size={16} aria-hidden="true" />
+                </button>
+              ) : null}
+            </>
+          ) : null}
+          <button
+            type="button"
+            className={entrainement === "normal" ? "recital-outil" : "recital-outil actif"}
+            onClick={suivant}
+            aria-label={`S’entraîner : ${LIBELLE_ENTRAINEMENT[entrainement]}. Changer`}
+          >
+            <EyeOff size={16} aria-hidden="true" />
+            {entrainement === "normal" ? "S’entraîner" : LIBELLE_ENTRAINEMENT[entrainement]}
+          </button>
+          {verset && verset.n > 0 ? (
+            <button
+              type="button"
+              className="recital-outil"
+              onClick={partager}
+              disabled={carte === "creation"}
+              aria-label="Partager ce verset en image"
+            >
+              <Share2 size={16} aria-hidden="true" />
+              {carte === "creation" ? "Création…" : "Partager"}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <div className="recital-commandes">
@@ -157,7 +459,7 @@ export function ModeRecital({
         <button
           type="button"
           className="recital-lecture"
-          onClick={onBasculer}
+          onClick={jouerOuPause}
           aria-label={joue ? "Mettre en pause" : "Lire"}
         >
           {joue ? <Pause size={30} aria-hidden="true" /> : <Play size={30} aria-hidden="true" />}
@@ -166,8 +468,85 @@ export function ModeRecital({
           <SkipForward size={26} aria-hidden="true" />
         </button>
       </div>
-    </div>,
-    document.body,
+    </>
+  );
+}
+
+/** Réglages du mode récital : ce qu'on voit, la taille de l'arabe, le plein écran, le récitateur. */
+function PanneauRecital({
+  reglages,
+  modifier,
+  recitateurs,
+  recitateurId,
+  onRecitateur,
+  onFermer,
+}: {
+  reglages: ReglagesRecital;
+  modifier: (m: Partial<ReglagesRecital>) => void;
+  recitateurs: { valeur: string; libelle: string }[];
+  recitateurId: string | null;
+  onRecitateur: (id: string) => void;
+  onFermer: () => void;
+}) {
+  const interrupteur = (cle: "phonetique" | "traduction" | "courbe" | "pleinEcran", libelle: string) => (
+    <label className="recital-ligne">
+      <span>{libelle}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={reglages[cle]}
+        onChange={(e) => modifier({ [cle]: e.target.checked })}
+      />
+    </label>
+  );
+  return (
+    <div className="recital-voile" onClick={onFermer}>
+      <section
+        className="recital-panneau"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Réglages du mode récital"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header>
+          <h2>Réglages du récital</h2>
+          <button type="button" onClick={onFermer} aria-label="Fermer les réglages">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        {interrupteur("phonetique", "Phonétique sous chaque mot")}
+        {interrupteur("traduction", "Traduction française")}
+        {interrupteur("courbe", "Courbe de la mélodie")}
+        {interrupteur("pleinEcran", "Plein écran (sans barre du système)")}
+        <div className="recital-ligne">
+          <span>Taille de l’arabe</span>
+          <div className="recital-segments" role="group" aria-label="Taille de l’arabe">
+            {(["Petit", "Moyen", "Grand"] as const).map((libelle, i) => (
+              <button
+                key={libelle}
+                type="button"
+                aria-pressed={reglages.taille === i}
+                onClick={() => modifier({ taille: i as 0 | 1 | 2 })}
+              >
+                {libelle}
+              </button>
+            ))}
+          </div>
+        </div>
+        {recitateurs.length > 1 ? (
+          <label className="recital-ligne">
+            <span>Récitateur</span>
+            <select value={recitateurId ?? ""} onChange={(e) => onRecitateur(e.target.value)}>
+              {recitateurs.map((r) => (
+                <option key={r.valeur} value={r.valeur}>
+                  {r.libelle}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+      </section>
+    </div>
   );
 }
 
@@ -175,19 +554,73 @@ const LARGEUR = 320;
 const HAUTEUR = 176;
 const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 28 };
 
+interface Trace {
+  chemin: string;
+  aire: string;
+}
+
+/** Le trait (et l'aire dessous) d'une mélodie ; un silence de plus de 3 mesures coupe le trait. */
+function tracer(
+  m: Melodie,
+  duree: number,
+  x: (t: number) => number,
+  y: (ton: number) => number,
+  fond: number,
+): Trace {
+  let chemin = "";
+  let aire = "";
+  let trou = 99;
+  let debutX = 0;
+  let finX = 0;
+  const fermer = () => {
+    if (trou <= 3 || aire === "" || finX === debutX) return;
+    aire += `L${finX.toFixed(1)} ${fond} L${debutX.toFixed(1)} ${fond} Z `;
+  };
+  m.tons.forEach((ton, i) => {
+    if (ton === null || i * m.pas > duree) {
+      trou++;
+      return;
+    }
+    const px = x(i * m.pas);
+    if (trou > 3) {
+      fermer();
+      debutX = px;
+      chemin += `M${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+      aire += `M${px.toFixed(1)} ${fond} L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+    } else {
+      chemin += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+      aire += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
+    }
+    finX = px;
+    trou = 0;
+  });
+  trou = 99;
+  fermer();
+  return { chemin, aire };
+}
+
 /** La courbe de la hauteur de la voix, avec un point lumineux qui suit la récitation. */
 function CourbeMelodie({
   melodie,
+  etat,
+  onReessayer,
   reperes,
   mots,
   audio,
   joue,
+  voix,
+  enregistre,
 }: {
   melodie: Melodie | null;
+  etat: EtatMelodie;
+  onReessayer: () => void;
   reperes: readonly RepereMot[] | null;
   mots: { n: number; phonetique: string }[];
   audio: RefObject<HTMLAudioElement | null>;
   joue: boolean;
+  /** La courbe de la voix de l'élève, si elle l'a enregistrée. */
+  voix: Melodie | null;
+  enregistre: boolean;
 }) {
   const curseur = useRef<SVGLineElement>(null);
   const point = useRef<SVGCircleElement>(null);
@@ -200,45 +633,24 @@ function CourbeMelodie({
     const valeurs = melodie.tons.filter((t): t is number => t !== null);
     if (valeurs.length < 4) return null;
     const duree = melodie.tons.length * melodie.pas;
-    const bas = Math.min(-0.6, Math.min(...valeurs) - 0.2);
-    const haut = Math.max(4.2, Math.max(...valeurs) + 0.4);
+    const deVoix = (voix?.tons ?? []).filter((t, i): t is number => t !== null && i * voix!.pas <= duree);
+    const tous = [...valeurs, ...deVoix];
+    const bas = Math.min(-0.6, Math.min(...tous) - 0.2);
+    const haut = Math.max(4.2, Math.max(...tous) + 0.4);
     const x = (t: number) => MARGE.gauche + (t / duree) * (LARGEUR - MARGE.gauche - MARGE.droite);
     const y = (ton: number) =>
       MARGE.haut + (1 - (ton - bas) / (haut - bas)) * (HAUTEUR - MARGE.haut - MARGE.bas);
-    // Un trait continu par suite de mesures ; un trou de plus de 3 mesures (silence) le coupe.
     const fond = HAUTEUR - MARGE.bas;
-    let chemin = "";
-    let aire = "";
-    let trou = 99;
-    let debutX = 0;
-    let finX = 0;
-    const fermer = () => {
-      if (trou <= 3 || aire === "" || finX === debutX) return;
-      aire += `L${finX.toFixed(1)} ${fond} L${debutX.toFixed(1)} ${fond} Z `;
-    };
-    melodie.tons.forEach((ton, i) => {
-      if (ton === null) {
-        trou++;
-        return;
-      }
-      const px = x(i * melodie.pas);
-      if (trou > 3) {
-        fermer();
-        debutX = px;
-        chemin += `M${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-        aire += `M${px.toFixed(1)} ${fond} L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-      } else {
-        chemin += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-        aire += `L${px.toFixed(1)} ${y(ton).toFixed(1)} `;
-      }
-      finX = px;
-      trou = 0;
-    });
-    trou = 99;
-    fermer();
     const lignes = Array.from({ length: Math.floor(haut) + 1 }, (_, k) => k).filter((k) => k <= haut);
-    return { duree, x, y, chemin, aire, lignes };
-  }, [melodie]);
+    return {
+      duree,
+      x,
+      y,
+      lignes,
+      ...tracer(melodie, duree, x, y, fond),
+      voix: voix && deVoix.length > 3 ? tracer(voix, duree, x, y, fond) : null,
+    };
+  }, [melodie, voix]);
 
   // Étiquettes sous la courbe : la phonétique de chaque mot, à l'instant où il commence (sans chevauchement).
   const etiquettes = useMemo(() => {
@@ -283,9 +695,25 @@ function CourbeMelodie({
   }, [forme, melodie, audio, joue]);
 
   if (!forme) {
+    const horsLigne = typeof navigator !== "undefined" && !navigator.onLine;
     return (
       <p className="recital-courbe-vide" role="status">
-        {melodie === null ? "La courbe de la mélodie apparaît quand le verset est analysé." : ""}
+        {etat === "attente" ? (
+          "Analyse de la voix en cours…"
+        ) : etat === "aucune" ? (
+          "Cette récitation n’a pas de courbe de mélodie."
+        ) : etat === "impossible" ? (
+          <>
+            {horsLigne
+              ? "Pas de réseau : la courbe a besoin du fichier audio. Télécharge la sourate (Réglages → Hors ligne) pour la voir sans connexion."
+              : "La courbe n’a pas pu être calculée pour ce verset."}{" "}
+            <button type="button" className="recital-reessayer" onClick={onReessayer}>
+              Réessayer
+            </button>
+          </>
+        ) : (
+          "Pas assez de voix détectée sur ce verset pour tracer une courbe."
+        )}
       </p>
     );
   }
@@ -318,6 +746,7 @@ function CourbeMelodie({
         <path className="recital-aire" d={forme.aire} fill={`url(#rc-aire-${identifiant})`} />
         <path className="recital-trace recital-trace-avenir" d={forme.chemin} />
         <path className="recital-trace" d={forme.chemin} clipPath={`url(#rc-fait-${identifiant})`} />
+        {forme.voix ? <path className="recital-trace recital-trace-voix" d={forme.voix.chemin} /> : null}
         <line className="recital-curseur" ref={curseur} y1={MARGE.haut} y2={HAUTEUR - MARGE.bas} />
         <circle className="recital-halo" ref={halo} r="9" />
         <circle className="recital-point" ref={point} r="4" />
@@ -327,6 +756,13 @@ function CourbeMelodie({
           </text>
         ))}
       </svg>
+      {voix || enregistre ? (
+        <figcaption className="recital-legende">
+          <span className="recital-legende-or">Récitateur</span>
+          <span className="recital-legende-voix">Toi{enregistre ? " (en cours…)" : ""}</span>
+          <small>Chaque voix est mesurée à partir de sa propre note de base.</small>
+        </figcaption>
+      ) : null}
     </figure>
   );
 }
