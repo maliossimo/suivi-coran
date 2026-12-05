@@ -9,6 +9,18 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.88.0] — 2026-12-05
+
+### Amélioré
+
+- Enchaînements : l'entraînement varie. Tantôt la fin d'un verset est montrée et il faut réciter le début du suivant, tantôt le début d'un verset est montré et il faut réciter la fin du précédent. La longueur montrée (3 à 5 mots) et demandée (3 à 7 mots, jusqu'au verset entier s'il est court) change aussi d'une question à l'autre.
+
+## [1.87.1] — 2026-12-05
+
+### Corrigé
+
+- Enchaînements : la réponse ne montre que le début du verset (trois mots, suivis de « … »), et non plus presque tout le verset ; un verset très court est présenté comme « le verset » et non « le début du verset ».
+
 ## [1.87.0] — 2026-12-05
 
 ### Ajouté

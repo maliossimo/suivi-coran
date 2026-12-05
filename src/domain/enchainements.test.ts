@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { debutDuVerset, enchainementsConnus, finDuVerset, tirerEnchainement } from "./enchainements";
+import {
+  debutDuVerset,
+  enchainementsConnus,
+  finDuVerset,
+  nbMotsDuVerset,
+  tirerFormat,
+  tirerEnchainement,
+} from "./enchainements";
 import { creerReferentiel } from "./versets";
 
 const ref = creerReferentiel([
@@ -41,5 +48,18 @@ describe("fin et début d'un verset", () => {
     expect(finDuVerset(verset, 2)).toBe("… ٱللَّهُ أَحَدٌ");
     expect(debutDuVerset(verset, 2)).toBe("قُلۡ هُوَ …");
     expect(finDuVerset(verset, 9)).toBe("قُلۡ هُوَ ٱللَّهُ أَحَدٌ");
+  });
+});
+
+describe("nbMotsDuVerset", () => {
+  it("compte les mots, pas la rosace", () => {
+    expect(nbMotsDuVerset("قُلۡ هُوَ ٱللَّهُ أَحَدٌ ١")).toBe(4);
+  });
+});
+
+describe("tirerFormat", () => {
+  it("varie le sens et la longueur dans des bornes sûres", () => {
+    expect(tirerFormat(() => 0)).toEqual({ sens: "suite", montre: 3, reponse: 3 });
+    expect(tirerFormat(() => 0.99)).toEqual({ sens: "avant", montre: 5, reponse: 7 });
   });
 });

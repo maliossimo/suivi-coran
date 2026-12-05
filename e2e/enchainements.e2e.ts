@@ -8,7 +8,7 @@ test("tester les enchaînements : la fin d'un verset connu, la réponse, le scor
 
   // Inès connaît Al-Mulk 1-10 (sa fiche) : la question porte sur Al-Mulk.
   const test_ = page.getByRole("region", { name: "Tester les enchaînements" });
-  await expect(test_.getByText(/Al-Mulk · fin du verset \d+/)).toBeVisible();
+  await expect(test_.getByText(/Al-Mulk · (fin|début) du verset \d+/)).toBeVisible();
   await test_.getByRole("button", { name: "Voir la réponse" }).click();
   await expect(test_.locator(".enchainements-reponse")).not.toBeEmpty();
   await capture(page, "50-enchainements");
