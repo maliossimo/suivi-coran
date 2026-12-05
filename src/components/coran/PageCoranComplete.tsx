@@ -21,6 +21,7 @@ export function PageCoranComplete({
   role,
   choixLecture,
   reciterInitial = null,
+  compteId,
 }: {
   p: PageCoran;
   base: string;
@@ -28,6 +29,7 @@ export function PageCoranComplete({
   role: Role;
   choixLecture: boolean;
   reciterInitial?: { du: number; au: number } | null;
+  compteId?: string;
 }) {
   const lienSourate = (lecture: string, sourate: number) => `${base}?lecture=${lecture}&sourate=${sourate}`;
   const lienPage = (lecture: string, page: number) => `${base}?lecture=${lecture}&vue=page&page=${page}`;
@@ -104,6 +106,7 @@ export function PageCoranComplete({
           liensLecture={choixLecture ? { hafs: ici("hafs"), warsh: ici("warsh") } : null}
           base={base}
           reciterInitial={reciterInitial}
+          compteId={compteId}
           pagePrecedente={p.vue === "page" ? precedent : null}
           pageSuivante={p.vue === "page" ? suivant : null}
           piedDePage={

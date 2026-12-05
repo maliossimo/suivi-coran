@@ -136,6 +136,28 @@ export async function noterChangementEspace(origineId: string, cibleId: string):
 }
 
 /**
+ * Note dans le journal d'audit qu'un administrateur lie (« LIEN_COMPTES ») ou délie (« RUPTURE_LIEN ») deux
+ * comptes. Même principe : clé « service role », faux si la ligne n'a pas pu être notée.
+ */
+export async function noterLien(
+  action: "LIEN_COMPTES" | "RUPTURE_LIEN",
+  acteurId: string,
+  aId: string,
+  bId: string,
+): Promise<boolean> {
+  const admin = clientAdmin();
+  if (!admin) return false;
+  const { error } = await admin.from("journal_audit").insert({
+    acteur_id: acteurId,
+    action,
+    table_nom: "comptes_lies",
+    ligne_id: aId,
+    eleve_id: bId,
+  });
+  return !error;
+}
+
+/**
  * Ouvre la session du compte `cibleId` à la place de la session courante, sans mot de passe : un lien
  * à usage unique est fabriqué côté serveur puis utilisé aussitôt (rien n'est envoyé par e-mail).
  * L'appelant DOIT avoir vérifié que le lien entre les deux comptes existe.
