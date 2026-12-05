@@ -9,6 +9,17 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.85.0] — 2026-12-05
+
+### Ajouté
+
+- Mode récital, tajwid complet : en plus des règles déjà colorées (madd, ghunna, ikhfâ', idghâm, iqlâb, izhâr, qalqala, lettres muettes), le mot récité affiche maintenant le tafkhîm (lettres lourdes خ ص ض غ ط ق ظ, rā' lourd, lâm lourd d'Allah, lettres soulignées de points), le tarqîq (rā' léger, lâm léger d'Allah), le lâm solaire ou lunaire, l'izhâr du mîm et, pour la qalqala, si elle est petite ou grande (à l'arrêt). Une légende des règles est dans les réglages du récital.
+
+### Corrigé
+
+- Mode récital : sur un verset long, le haut de l'écran (titre, récitateur) et les boutons du bas ne se recouvrent plus ; l'écran défile et les commandes restent en bas.
+- Mode récital, courbe : plus de petites barres ni de points isolés ; les petites coupures de voix sont reliées au lieu de hacher le trait.
+
 ## [1.84.0] — 2026-12-05
 
 ### Ajouté

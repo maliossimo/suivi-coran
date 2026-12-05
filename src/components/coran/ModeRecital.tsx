@@ -26,6 +26,7 @@ import {
 import { squeletteMot } from "@/domain/essais";
 import type { Melodie } from "@/domain/melodie";
 import { phonetiqueMot } from "@/domain/phonetique";
+import { lettresLourdes, reglesDuMot, type ContexteMot, type RegleMot } from "@/domain/reglesMot";
 import { commentaireRessemblance, ressemblance, type Ressemblance } from "@/domain/ressemblance";
 import {
   arabeCache,
@@ -315,18 +316,24 @@ function VersetRecitalAffiche({
     [melodie, voix.melodie, voix.etat],
   );
 
-  // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt).
+  // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt) : celles colorées
+  // dans les données, puis celles qu'on lit dans le texte (tafkhîm, tarqîq, lâm, izhâr du mîm, qalqala précisée).
   const motFocus = mot ?? dernierTouche;
-  const regles = useMemo(() => {
-    const m = mots.find((x) => x.n === motFocus);
-    if (!m?.segments) return [];
+  const regles = useMemo<RegleMot[]>(() => {
+    const rang = mots.findIndex((x) => x.n === motFocus);
+    const m = mots[rang];
+    if (!m) return [];
     const cles = new Set<string>();
-    for (const seg of m.segments) {
+    for (const seg of m.segments ?? []) {
       if (typeof seg === "string") continue;
       const f = familleTajwid(seg[0]);
       if (f) cles.add(f);
     }
-    return FAMILLES_TAJWID.filter((f) => cles.has(f.cle));
+    const lues = reglesDuMot(m.texte, contexteDuMot(mots, rang), cles.has("qalqala"));
+    const colorees: RegleMot[] = FAMILLES_TAJWID.filter(
+      (f) => cles.has(f.cle) && !(f.cle === "qalqala" && lues.some((r) => r.cle === "qalqala")),
+    ).map((f) => ({ cle: f.cle, libelle: f.libelle, arabe: f.arabe, aide: f.aide }));
+    return [...colorees, ...lues];
   }, [mots, motFocus]);
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
 
@@ -369,15 +376,7 @@ function VersetRecitalAffiche({
                   {arabeMasque
                     ? "• • •"
                     : avecTajwid && m.segments
-                      ? m.segments.map((seg, k) =>
-                          typeof seg === "string" ? (
-                            seg
-                          ) : (
-                            <span key={k} className={`tj tj-${familleTajwid(seg[0]) ?? "aucune"}`}>
-                              {seg[1]}
-                            </span>
-                          ),
-                        )
+                      ? motColore(m.segments, lettresLourdes(m.texte, contexteDuMot(mots, rang)))
                       : m.texte}
                 </span>
                 {reglages.phonetique && m.phonetique && !phonMasquee ? (
@@ -393,7 +392,7 @@ function VersetRecitalAffiche({
         {avecTajwid ? (
           <div className="recital-regles" role="status" aria-live="polite">
             {regles.map((f) => (
-              <p key={f.cle} className={`recital-regle tj-fond-${f.cle}`}>
+              <p key={f.libelle} className={`recital-regle tj-fond-${f.cle}`}>
                 <span className="recital-regle-nom">{f.libelle}</span>
                 <span className="recital-regle-aide">{f.aide}</span>
               </p>
@@ -523,6 +522,51 @@ function VersetRecitalAffiche({
   );
 }
 
+/** Le mot d'avant et celui d'après, pour les règles qui en dépendent. */
+function contexteDuMot(mots: readonly { texte: string }[], rang: number): ContexteMot {
+  return {
+    precedent: mots[rang - 1]?.texte ?? null,
+    suivant: mots[rang + 1]?.texte ?? null,
+    finDeVerset: rang === mots.length - 1,
+  };
+}
+
+/**
+ * Un mot en couleurs de tajwid ; les lettres lourdes (tafkhîm) sont en plus soulignées de points.
+ * `lourdes` : rangs des lettres (une lettre et ses signes comptent pour une).
+ */
+function motColore(segments: readonly SegmentTajwid[], lourdes: ReadonlySet<number>) {
+  const signes = segments.flatMap((seg) =>
+    [...(typeof seg === "string" ? seg : seg[1])].map((c) => ({
+      c,
+      famille: typeof seg === "string" ? null : familleTajwid(seg[0]),
+    })),
+  );
+  let rang = -1;
+  const caracteres = signes.map((x) => {
+    if (!/\p{Mn}/u.test(x.c) || rang < 0) rang++;
+    return { ...x, lourde: lourdes.has(rang) };
+  });
+  const groupes: { texte: string; famille: string | null; lourde: boolean }[] = [];
+  for (const x of caracteres) {
+    const dernier = groupes.at(-1);
+    if (dernier && dernier.famille === x.famille && dernier.lourde === x.lourde) dernier.texte += x.c;
+    else groupes.push({ texte: x.c, famille: x.famille, lourde: x.lourde });
+  }
+  return groupes.map((g, k) =>
+    g.famille || g.lourde ? (
+      <span
+        key={k}
+        className={`${g.famille ? `tj tj-${g.famille}` : ""}${g.lourde ? " tj-lourde" : ""}`.trim()}
+      >
+        {g.texte}
+      </span>
+    ) : (
+      g.texte
+    ),
+  );
+}
+
 /** Réglages du mode récital : ce qu'on voit, la taille de l'arabe, le plein écran, le récitateur. */
 function PanneauRecital({
   reglages,
@@ -569,6 +613,53 @@ function PanneauRecital({
         {interrupteur("traduction", "Traduction française")}
         {interrupteur("courbe", "Courbe de la mélodie")}
         {interrupteur("tajwid", "Couleurs et règles du tajwid")}
+        {reglages.tajwid ? (
+          <details className="recital-legende-tajwid">
+            <summary>Légende des règles</summary>
+            <ul>
+              {FAMILLES_TAJWID.map((f) => (
+                <li key={f.cle} className={`recital-regle tj-fond-${f.cle}`}>
+                  <span className="recital-regle-nom">
+                    {f.libelle} <span lang="ar">{f.arabe}</span>
+                  </span>
+                  <span className="recital-regle-aide">{f.aide}</span>
+                </li>
+              ))}
+              <li className="recital-regle tj-fond-tafkhim">
+                <span className="recital-regle-nom">
+                  Tafkhîm <span lang="ar">تفخيم</span> · lettres soulignées de points
+                </span>
+                <span className="recital-regle-aide">
+                  Lettres lourdes (خ ص ض غ ط ق ظ), rā’ lourd, lâm lourd d’Allah : prononcer « bouche pleine »
+                </span>
+              </li>
+              <li className="recital-regle tj-fond-tarqiq">
+                <span className="recital-regle-nom">
+                  Tarqîq <span lang="ar">ترقيق</span>
+                </span>
+                <span className="recital-regle-aide">
+                  Rā’ léger, lâm léger d’Allah : prononcer « bouche mince »
+                </span>
+              </li>
+              <li className="recital-regle tj-fond-izhar-mim">
+                <span className="recital-regle-nom">
+                  Izhâr du mîm <span lang="ar">إظهار شفوي</span>
+                </span>
+                <span className="recital-regle-aide">
+                  Mîm sans voyelle devant toute lettre sauf ب et م : bien prononcé
+                </span>
+              </li>
+              <li className="recital-regle tj-fond-lam-lunaire">
+                <span className="recital-regle-nom">
+                  Lâm lunaire / solaire <span lang="ar">لام قمرية · شمسية</span>
+                </span>
+                <span className="recital-regle-aide">
+                  Lunaire : le lâm de l’article se prononce. Solaire : il se fond dans la lettre suivante
+                </span>
+              </li>
+            </ul>
+          </details>
+        ) : null}
         <div className="recital-ligne">
           <span>Taille de l’arabe</span>
           <div className="recital-segments" role="group" aria-label="Taille de l’arabe">
@@ -602,7 +693,7 @@ function PanneauRecital({
 }
 
 const LARGEUR = 320;
-const HAUTEUR = 214;
+const HAUTEUR = 196;
 const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 46 };
 /** Lignes (hauteur en pixels du dessin) des noms sous la courbe : ils se répartissent pour ne pas se chevaucher. */
 const LIGNES_NOMS = [HAUTEUR - 31, HAUTEUR - 20, HAUTEUR - 9];
@@ -629,7 +720,7 @@ function lisse(p: readonly [number, number][]): string {
   return d + `L${f(p[p.length - 1]![0])} ${f(p[p.length - 1]![1])} `;
 }
 
-/** Le trait (et l'aire dessous) d'une mélodie ; un silence de plus de 3 mesures coupe le trait. */
+/** Le trait (et l'aire dessous) d'une mélodie ; un silence de plus de 8 mesures (0,2 s) coupe le trait. */
 function tracer(
   m: Melodie,
   duree: number,
@@ -645,7 +736,7 @@ function tracer(
       trou++;
       return;
     }
-    if (trou > 3 && courante.length) {
+    if (trou > 8 && courante.length) {
       suites.push(courante);
       courante = [];
     }
@@ -657,7 +748,7 @@ function tracer(
   let chemin = "";
   let aire = "";
   for (const p of suites) {
-    if (p.length < 2) continue;
+    if (p.length < 4) continue; // les bribes trop courtes sont des parasites
     const [x0, y0] = p[0]!;
     const xn = p[p.length - 1]![0];
     const corps = lisse(p);
