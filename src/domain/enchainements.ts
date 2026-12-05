@@ -70,3 +70,23 @@ export function debutDuVerset(texte: string, n = 4): string {
 export function nbMotsDuVerset(texte: string): number {
   return decouperMots(texte).filter((m) => m.mot !== null).length;
 }
+
+/** Sens de la question : la suite (fin de v montrée, début de v + 1 demandé) ou ce qui précède (début de v + 1 montré, fin de v demandée). */
+export type Sens = "suite" | "avant";
+
+export interface FormatQuestion {
+  sens: Sens;
+  /** Mots montrés (3 à 5). */
+  montre: number;
+  /** Mots de la réponse (3 à 7) : parfois plus longue, jusqu'au verset entier s'il est court. */
+  reponse: number;
+}
+
+/** Tire le sens et la longueur d'une question, pour varier l'entraînement. */
+export function tirerFormat(hasard: () => number): FormatQuestion {
+  return {
+    sens: hasard() < 0.5 ? "suite" : "avant",
+    montre: 3 + Math.min(2, Math.floor(hasard() * 3)),
+    reponse: 3 + Math.min(4, Math.floor(hasard() * 5)),
+  };
+}
