@@ -9,6 +9,14 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.87.0] — 2026-12-05
+
+### Ajouté
+
+- Session de 2 minutes : cinq enchaînements prêts à l'emploi depuis l'accueil Coran, avec un petit bilan à la fin et « Une autre session ». Les enchaînements comptent désormais pour la série de jours.
+- Accueil Coran : « Tes sourates » (barre de progression des sourates commencées) et paliers de contenu (sourates complètes, juz) avec le prochain à atteindre.
+- Administration (page Journal) : « Les élèves reviennent-ils ? » — retour le lendemain, dans la semaine et dans le mois après la première utilisation, actifs sur 7 jours comparés à la semaine d'avant, activité sur 14 jours et élèves pas revenus depuis 7 jours.
+
 ## [1.86.1] — 2026-12-05
 
 ### Amélioré
