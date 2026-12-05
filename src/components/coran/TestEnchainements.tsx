@@ -4,6 +4,7 @@ import { Check, Eye, Link2, Mic, RotateCcw, Shuffle, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { actionTextesEnchainement } from "@/app/actions/coran";
+import { actionNoterUsageCoran } from "@/app/actions/usagesCoran";
 import { EtatVide } from "@/components/EtatVide";
 import { retourSensoriel } from "@/components/retourSensoriel";
 import { debutDuVerset, finDuVerset, tirerEnchainement } from "@/domain/enchainements";
@@ -15,7 +16,15 @@ type Question = { sourate: number; verset: number };
  * Tester les enchaînements : la fin d'un verset que l'élève connaît, et il récite le début du suivant
  * (de mémoire, puis « Voir la réponse » ; ou au micro avec Réciter). Il se note lui-même : juste ou à revoir.
  */
-export function TestEnchainements({ lecture, sourates, possibles }: PageEnchainements) {
+/** Questions d'une session courte (environ deux minutes). */
+const QUESTIONS_SESSION = 5;
+
+export function TestEnchainements({
+  lecture,
+  sourates,
+  possibles,
+  session = false,
+}: PageEnchainements & { session?: boolean }) {
   const [filtre, setFiltre] = useState<number | "tout">("tout");
   const [question, setQuestion] = useState<Question | null>(null);
   const [revele, setRevele] = useState(false);
@@ -29,12 +38,18 @@ export function TestEnchainements({ lecture, sourates, possibles }: PageEnchaine
   );
   const nomDe = useMemo(() => new Map(sourates.map((s) => [s.numero, s])), [sourates]);
 
+  // Les enchaînements possibles sont lus par référence : un rafraîchissement de la page ne change pas la question en cours.
+  const choisisRef = useRef(choisis);
+  useEffect(() => {
+    choisisRef.current = choisis;
+  }, [choisis]);
   const suivante = useCallback(() => {
     setRevele(false);
-    setQuestion((q) => tirerEnchainement(choisis, Math.random, q));
-  }, [choisis]);
+    setQuestion((q) => tirerEnchainement(choisisRef.current, Math.random, q));
+  }, []);
 
-  useEffect(suivante, [suivante]);
+  // Première question, puis une nouvelle quand on change de sourate.
+  useEffect(suivante, [suivante, filtre]);
 
   // Textes de la sourate de la question (chargés une fois par sourate).
   useEffect(() => {
@@ -65,27 +80,61 @@ export function TestEnchainements({ lecture, sourates, possibles }: PageEnchaine
 
   const noter = (juste: boolean) => {
     retourSensoriel(juste ? "succes" : "leger");
+    // Compte pour la série de jours de l'élève.
+    if (question) void actionNoterUsageCoran("recitation", question.sourate);
     setScore((s) => ({ justes: s.justes + (juste ? 1 : 0), total: s.total + 1 }));
     suivante();
   };
 
+  if (session && score.total >= QUESTIONS_SESSION) {
+    return (
+      <section className="enchainements enchainements-session" aria-label="Session terminée">
+        <h2>Session terminée</h2>
+        <p>
+          {score.justes} sur {score.total} de mémoire.{" "}
+          {score.justes === score.total ? "Bravo, sans faute !" : "Chaque passage revu compte."}
+        </p>
+        <button
+          type="button"
+          className="bouton"
+          onClick={() => {
+            setScore({ justes: 0, total: 0 });
+            suivante();
+          }}
+        >
+          <RotateCcw size={18} aria-hidden="true" /> Une autre session
+        </button>
+        <Link href="/eleve/coran" className="bouton-secondaire">
+          Retour à l’accueil
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <section className="enchainements" aria-label="Tester les enchaînements">
+      {session ? (
+        <p className="enchainements-progres" aria-live="polite">
+          Session de 2 minutes · question {score.total + 1} sur {QUESTIONS_SESSION}
+        </p>
+      ) : null}
       <div className="enchainements-tete">
-        <label className="enchainements-filtre">
-          <span>Sur</span>
-          <select
-            value={filtre}
-            onChange={(e) => setFiltre(e.target.value === "tout" ? "tout" : Number(e.target.value))}
-          >
-            <option value="tout">Tout ce que je connais</option>
-            {sourates.map((s) => (
-              <option key={s.numero} value={s.numero}>
-                {s.numero}. {s.nomLatin}
-              </option>
-            ))}
-          </select>
-        </label>
+        {session ? null : (
+          <label className="enchainements-filtre">
+            <span>Sur</span>
+            <select
+              value={filtre}
+              onChange={(e) => setFiltre(e.target.value === "tout" ? "tout" : Number(e.target.value))}
+            >
+              <option value="tout">Tout ce que je connais</option>
+              {sourates.map((s) => (
+                <option key={s.numero} value={s.numero}>
+                  {s.numero}. {s.nomLatin}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {score.total ? (
           <span className="enchainements-score" aria-live="polite">
             {score.justes} / {score.total}
