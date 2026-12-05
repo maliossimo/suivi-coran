@@ -1,6 +1,6 @@
 {
   "name": "suivi-coran",
-  "version": "1.79.1",
+  "version": "1.80.1",
   "private": true,
   "description": "Suivi des cours de Coran : apprentissage et révision, espace élève, maître et admin.",
   "engines": {
