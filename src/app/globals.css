@@ -18526,13 +18526,13 @@ html[data-ouverture="court"] main > :nth-child(-n + 8) {
 }
 
 /* ---------- 1.80 : transitions nettes, étoile « tirer pour rafraîchir », textes lisibles ---------- */
-/* Transition entre pages : l'ancienne page s'efface vite, la nouvelle apparaît ensuite (plus de double image). */
+/* Transition entre pages : un fondu très court, sans retard, pour que la navigation reste vive. */
 ::view-transition-old(root) {
-  animation: 90ms ease-in both transition-sortie;
+  animation: 60ms ease-in both transition-sortie;
   mix-blend-mode: normal;
 }
 ::view-transition-new(root) {
-  animation: 170ms ease-out 70ms both transition-entree;
+  animation: 100ms ease-out both transition-entree;
   mix-blend-mode: normal;
 }
 @keyframes transition-sortie {
