@@ -132,7 +132,7 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
 
   // Les suites trop courtes sont des parasites : on les retire.
   const net: (number | null)[] = [...demiTons];
-  for (let debut = 0; debut < net.length; ) {
+  for (let debut = 0; debut < net.length;) {
     if (net[debut] == null) {
       debut++;
       continue;
