@@ -90,7 +90,7 @@ export default async function PageCoranEleve() {
                 Quand ton Cheikh aura noté un passage sur ta fiche, il apparaîtra ici.
               </p>
               <Link href={lire} className="bouton-secondaire carte-coran-action">
-                Choisir un passage dans le Coran
+                Choisir un passage
               </Link>
             </>
           )}
