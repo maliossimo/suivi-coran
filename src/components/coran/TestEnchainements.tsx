@@ -7,7 +7,7 @@ import { actionTextesEnchainement } from "@/app/actions/coran";
 import { actionNoterUsageCoran } from "@/app/actions/usagesCoran";
 import { EtatVide } from "@/components/EtatVide";
 import { retourSensoriel } from "@/components/retourSensoriel";
-import { debutDuVerset, finDuVerset, tirerEnchainement } from "@/domain/enchainements";
+import { debutDuVerset, finDuVerset, nbMotsDuVerset, tirerEnchainement } from "@/domain/enchainements";
 import type { PageEnchainements } from "@/services/enchainements";
 
 type Question = { sourate: number; verset: number };
@@ -18,6 +18,8 @@ type Question = { sourate: number; verset: number };
  */
 /** Questions d'une session courte (environ deux minutes). */
 const QUESTIONS_SESSION = 5;
+/** Mots du début du verset montrés comme réponse. */
+const MOTS_DEBUT = 3;
 
 export function TestEnchainements({
   lecture,
@@ -77,6 +79,8 @@ export function TestEnchainements({
   const avant = question && versets ? versets[question.verset - 1] : undefined;
   const apres = question && versets ? versets[question.verset] : undefined;
   const nom = question ? nomDe.get(question.sourate) : undefined;
+  // Un verset très court se montre en entier : on ne dit pas « début » dans ce cas.
+  const court = apres ? nbMotsDuVerset(apres) <= MOTS_DEBUT : false;
 
   const noter = (juste: boolean) => {
     retourSensoriel(juste ? "succes" : "leger");
@@ -151,13 +155,14 @@ export function TestEnchainements({
             {avant ? finDuVerset(avant) : <span className="squelette enchainements-attente" />}
           </p>
           <p className="enchainements-consigne">
-            <Link2 size={16} aria-hidden="true" /> Récite le début du verset {question.verset + 1}.
+            <Link2 size={16} aria-hidden="true" /> Récite {court ? "le verset" : "le début du verset"}{" "}
+            {question.verset + 1}.
           </p>
 
           {revele ? (
             <>
               <p className="enchainements-texte enchainements-reponse" lang="ar" dir="rtl">
-                {apres ? debutDuVerset(apres, 5) : null}
+                {apres ? debutDuVerset(apres, MOTS_DEBUT) : null}
               </p>
               <div className="enchainements-actions">
                 <button type="button" className="bouton-secondaire" onClick={() => noter(false)}>

@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.87.1] — 2026-12-05
+
+### Corrigé
+
+- Enchaînements : la réponse ne montre que le début du verset (trois mots, suivis de « … »), et non plus presque tout le verset ; un verset très court est présenté comme « le verset » et non « le début du verset ».
+
 ## [1.87.0] — 2026-12-05
 
 ### Ajouté
