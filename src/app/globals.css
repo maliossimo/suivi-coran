@@ -19449,3 +19449,42 @@ button.recital-mot[data-revoir="oui"]::after {
   justify-content: flex-start;
   text-align: left;
 }
+
+/* ---------- 1.85.1 : règles du récital en petites pastilles, l'explication s'ouvre d'un toucher ---------- */
+.recital-regles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  min-height: 2.4em;
+}
+.recital-regles .recital-regle {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, #e2be6e) 60%, transparent);
+}
+.recital-regles .recital-regle[data-ouverte="oui"] {
+  border-radius: 14px;
+  padding-bottom: 6px;
+}
+.recital-regles .recital-regle-nom {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--c, #e2be6e);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.recital-regles .recital-regle-aide {
+  max-width: 22em;
+  padding: 0 14px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: center;
+}
