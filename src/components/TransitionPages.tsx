@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /** Attente maximale de la nouvelle page : au-delà, le navigateur reprend la main, la page n'est jamais figée. */
-const ATTENTE_MAX_MS = 450;
+const ATTENTE_MAX_MS = 120;
 
 interface DocumentAvecTransition {
   startViewTransition?: (miseAJour: () => Promise<void>) => { finished: Promise<unknown> };
