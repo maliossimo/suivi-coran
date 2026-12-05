@@ -47,16 +47,17 @@ describe("izhâr du mîm", () => {
     expect(cles("عَلَيۡهِمۡ", { ...seul, suivant: "وَلَا" })).toContain("izhar-mim");
   });
   it("pas devant ب ni م", () => {
-    expect(cles("عَلَيۡهِمۡ", { ...seul, suivant: "بِمَا" })).not.toContain("izhar-mim");
-    expect(cles("عَلَيۡهِمۡ", { ...seul, suivant: "مَّا" })).not.toContain("izhar-mim");
+    const devantBa = { ...seul, suivant: "بِمَا" };
+    const devantMim = { ...seul, suivant: "مَّا" };
+    expect(cles("عَلَيۡهِمۡ", devantBa)).not.toContain("izhar-mim");
+    expect(cles("عَلَيۡهِمۡ", devantMim)).not.toContain("izhar-mim");
   });
 });
 
 describe("qalqala", () => {
   it("petite au milieu du verset", () => {
-    expect(reglesDuMot("يَقۡطَعُونَ", seul, true).find((r) => r.cle === "qalqala")?.libelle).toMatch(
-      /sughrâ/,
-    );
+    const regles = reglesDuMot("يَقۡطَعُونَ", seul, true);
+    expect(regles.find((r) => r.cle === "qalqala")?.libelle).toMatch(/sughrâ/);
   });
   it("grande quand on s'arrête sur la lettre en fin de verset", () => {
     const fin = reglesDuMot("مُّحِيطٌۢ", { ...seul, finDeVerset: true }, true);
