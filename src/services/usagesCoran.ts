@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ajouterJours } from "@/domain/calendrier";
+import { calculerRetentionApp, type RetentionApp } from "@/domain/retentionApp";
 import { resumerUsagesCoran, type ResumeUsageCoran } from "@/domain/usagesCoran";
 import { profilConnecte } from "@/repositories/profils";
 import { listerSourates } from "@/repositories/sourates";
@@ -32,4 +33,11 @@ export async function chargerUsagesCoran(): Promise<{ resume: ResumeUsageCoran; 
     resume: resumerUsagesCoran(lignes, aujourdhui),
     noms: new Map(sourates.map((s) => [s.numero, s.nomLatin])),
   };
+}
+
+/** Administration : combien d'élèves reviennent dans l'appli (90 derniers jours de compteurs). */
+export async function chargerRetentionApp(): Promise<RetentionApp> {
+  const aujourdhui = aujourdhuiParis();
+  const lignes = await usagesCoranDepuis(ajouterJours(aujourdhui, -89));
+  return calculerRetentionApp(lignes, aujourdhui);
 }

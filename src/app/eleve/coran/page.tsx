@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Flame, Info, Link2, Mic } from "lucide-react";
+import { BarChart3, BookOpen, Flame, Info, Link2, Mic, Timer } from "lucide-react";
 import Link from "next/link";
 import { EnteteEspace } from "@/components/EnteteEspace";
 import { ContinuerLecture } from "@/components/coran/ContinuerLecture";
@@ -17,7 +17,7 @@ const JOUR = new Intl.DateTimeFormat("fr-FR", {
 
 export default async function PageCoranEleve() {
   const profil = await exigerEleveAvecLecture();
-  const { lecture, passage, retention } = await chargerAccueilCoran(profil);
+  const { lecture, passage, retention, progres } = await chargerAccueilCoran(profil);
   const lire = `/eleve/coran/lire?lecture=${lecture}`;
   const reciter = passage
     ? `${lire}&sourate=${passage.sourate}&du=${passage.du}&au=${passage.au}&reciter=1`
@@ -96,6 +96,14 @@ export default async function PageCoranEleve() {
           )}
         </section>
 
+        <Link href="/eleve/coran/enchainements?session=1" className="coran-session">
+          <Timer size={24} aria-hidden="true" />
+          <span>
+            <b>Session de 2 minutes</b>
+            <small>5 enchaînements, prêts à l’emploi</small>
+          </span>
+        </Link>
+
         {victoires.length ? (
           <ul className="coran-victoires" aria-label="Tes petites victoires du jour">
             {victoires.map((v) => (
@@ -129,6 +137,47 @@ export default async function PageCoranEleve() {
             {recap.joursActifsAvant ? ` (semaine dernière : ${recap.joursActifsAvant})` : ""}.
           </p>
         </section>
+
+        {progres &&
+        (progres.enCours.length || progres.paliers.atteints.length || progres.paliers.prochain) ? (
+          <section className="coran-sourates" aria-labelledby="titre-sourates">
+            <h2 id="titre-sourates">Tes sourates</h2>
+            {progres.enCours.length ? (
+              <ul>
+                {progres.enCours.map((s) => (
+                  <li key={s.numero} className="coran-sourate-ligne">
+                    <span>
+                      <b>
+                        {s.numero}. {s.nom}
+                      </b>
+                      <small>
+                        {s.versetsAppris} / {s.nbVersets} versets
+                      </small>
+                    </span>
+                    <span
+                      className="coran-sourate-barre"
+                      role="progressbar"
+                      aria-valuenow={s.pourcentage}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${s.nom} : ${s.pourcentage} %`}
+                    >
+                      <i style={{ width: `${Math.max(3, s.pourcentage)}%` }} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {progres.paliers.atteints.length || progres.paliers.prochain ? (
+              <p className="coran-palier">
+                {progres.paliers.atteints.length ? `Atteint : ${progres.paliers.atteints.join(", ")}. ` : ""}
+                {progres.paliers.prochain
+                  ? `Prochain palier : ${progres.paliers.prochain.libelle} (encore ${progres.paliers.prochain.reste}).`
+                  : ""}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
 
         <nav className="coran-tuiles" aria-label="Aller à">
           <Link href={lire} className="coran-tuile">

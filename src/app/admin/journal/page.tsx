@@ -12,7 +12,8 @@ import { chargerCorrectionsTajwid, chargerSignalementsTajwid } from "@/services/
 import { dateHeure, heure } from "@/domain/format";
 import { LIBELLE_ROLE } from "@/domain/roles";
 import { UsageCoran } from "@/components/admin/UsageCoran";
-import { chargerUsagesCoran } from "@/services/usagesCoran";
+import { chargerRetentionApp, chargerUsagesCoran } from "@/services/usagesCoran";
+import { RetentionApp } from "@/components/admin/RetentionApp";
 
 const ACTIONS: Record<string, string> = {
   INSERT: "Créations",
@@ -42,11 +43,12 @@ export default async function PageJournal({
     profil,
     await searchParams,
   );
-  const [signalements, corrections, securite, usageCoran] = await Promise.all([
+  const [signalements, corrections, securite, usageCoran, retention] = await Promise.all([
     chargerSignalementsTajwid(profil),
     chargerCorrectionsTajwid(profil),
     chargerSecuriteEtVitesse(profil, noms),
     chargerUsagesCoran(),
+    chargerRetentionApp(),
   ]);
   const echecs7j = securite.evenements.filter(
     (e) => e.type === "echec_connexion" && Date.parse(e.quand) > Date.now() - 7 * 86_400_000,
@@ -100,6 +102,8 @@ export default async function PageJournal({
             </ul>
           </details>
         </section>
+
+        <RetentionApp r={retention} maintenant={maintenant} />
 
         <UsageCoran resume={usageCoran.resume} noms={usageCoran.noms} maintenant={maintenant} />
 
