@@ -20,6 +20,8 @@ const ACTIONS: Record<string, string> = {
   DELETE: "Suppressions",
   SUPPRESSION_UTILISATEUR: "Comptes supprimés",
   CHANGEMENT_ESPACE: "Changements d’espace",
+  LIEN_COMPTES: "Comptes liés",
+  RUPTURE_LIEN: "Liens retirés",
 };
 
 const MAJUSCULE = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);

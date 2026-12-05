@@ -28,6 +28,8 @@ export const ELEMENTS: Record<string, string> = {
 export function phraseAudit(action: string, table: string): string {
   if (action === "SUPPRESSION_UTILISATEUR") return "a supprimé un compte";
   if (action === "CHANGEMENT_ESPACE") return "a changé d’espace";
+  if (action === "LIEN_COMPTES") return "a lié deux comptes";
+  if (action === "RUPTURE_LIEN") return "a délié deux comptes";
   const verbe = VERBES[action] ?? action.toLowerCase();
   return `${verbe} ${ELEMENTS[table] ?? table}`;
 }

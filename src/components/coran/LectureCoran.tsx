@@ -66,7 +66,7 @@ import { PanneauTajwid } from "./PanneauTajwid";
 import { squeletteMot, type MotARevoir } from "@/domain/essais";
 import { usePincer } from "./pincer";
 import { Astuce } from "@/components/Astuce";
-import { ReglagesCoran, TAILLES, type ChoixMinuterie, type Reglages } from "./ReglagesCoran";
+import { INTERLIGNES, ReglagesCoran, TAILLES, type ChoixMinuterie, type Reglages } from "./ReglagesCoran";
 import type { BlocAffiche, RecitationAffichee } from "./types";
 import { lireApi } from "./lireApi";
 
@@ -88,11 +88,19 @@ const DEFAUT: Reglages = {
   mushafLibre: false,
   soulignerARevoir: true,
   chiffres: "arabes",
+  interligne: 1,
 };
 
-function lireReglages(): Reglages {
+/** Les réglages sont retenus par compte : deux comptes sur le même téléphone gardent chacun les leurs. */
+function cleReglages(compteId?: string): string {
+  return compteId ? `${CLE}:${compteId}` : CLE;
+}
+
+function lireReglages(compteId?: string): Reglages {
   try {
-    return { ...DEFAUT, ...(JSON.parse(localStorage.getItem(CLE) ?? "{}") as Partial<Reglages>) };
+    // Premier passage d'un compte : on reprend les anciens réglages de l'appareil.
+    const brut = localStorage.getItem(cleReglages(compteId)) ?? localStorage.getItem(CLE) ?? "{}";
+    return { ...DEFAUT, ...(JSON.parse(brut) as Partial<Reglages>) };
   } catch {
     return DEFAUT;
   }
@@ -139,7 +147,10 @@ export function LectureCoran({
   pagePrecedente,
   pageSuivante,
   piedDePage,
+  compteId,
 }: {
+  /** Compte qui lit : ses réglages (taille, espacement…) lui restent propres. */
+  compteId?: string;
   lecture: "hafs" | "warsh";
   vue: "sourate" | "page";
   blocs: BlocAffiche[];
@@ -233,9 +244,9 @@ export function LectureCoran({
 
   const [pret, setPret] = useState(false);
   useEffect(() => {
-    setReglages(lireReglages());
+    setReglages(lireReglages(compteId));
     setPret(true);
-  }, []);
+  }, [compteId]);
   // Compteur « qui utilise le Coran » (administration) : une lecture par sourate et par visite.
   const premiereSourate = blocs[0]?.sourate;
   useEffect(() => {
@@ -249,17 +260,20 @@ export function LectureCoran({
     params.delete("reciter"); // on y revient pour lire, pas pour réciter
     retenirLecture(`${location.pathname}?${params.toString()}`, titre);
   }, [base, titre]);
-  const modifier = useCallback((m: Partial<Reglages>) => {
-    setReglages((r) => {
-      const n = { ...r, ...m };
-      try {
-        localStorage.setItem(CLE, JSON.stringify(n));
-      } catch {
-        // stockage indisponible : le réglage vaut pour cette visite
-      }
-      return n;
-    });
-  }, []);
+  const modifier = useCallback(
+    (m: Partial<Reglages>) => {
+      setReglages((r) => {
+        const n = { ...r, ...m };
+        try {
+          localStorage.setItem(cleReglages(compteId), JSON.stringify(n));
+        } catch {
+          // stockage indisponible : le réglage vaut pour cette visite
+        }
+        return n;
+      });
+    },
+    [compteId],
+  );
 
   // Le dernier choisi pour cette lecture, sinon le premier favori disponible, sinon le premier.
   const recitation =
@@ -1161,6 +1175,7 @@ export function LectureCoran({
         style={
           {
             "--taille-coran": `${TAILLES[reglages.taille]}px`,
+            "--interligne-coran": INTERLIGNES[reglages.interligne] ?? INTERLIGNES[1],
           } as CSSProperties
         }
         ref={cartePage}

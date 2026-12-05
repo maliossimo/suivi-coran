@@ -9,6 +9,18 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.81.0] — 2026-12-05
+
+### Amélioré
+
+- Appli plus fluide : les effets de flou d'arrière-plan sont retirés partout sauf sur la barre du bas.
+- Un bandeau « Connexion lente : la page arrive » (avec « Réessayer ») apparaît quand une page tarde plus de 3 secondes.
+- Coran : nouveau réglage « Espacement des lignes » (serré, normal, aéré). Taille du texte et espacement sont retenus par compte, pas seulement par téléphone.
+
+### Ajouté
+
+- Journal d'audit : le lien et la rupture d'un lien entre deux comptes (« Espaces liés ») sont désormais notés.
+
 ## [1.80.2] — 2026-12-05
 
 ### Amélioré

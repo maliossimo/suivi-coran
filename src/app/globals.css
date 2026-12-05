@@ -18632,3 +18632,52 @@ html[data-tire="relache"] main {
     transition: none;
   }
 }
+
+/* ---------- 1.81 : moins de flou (plus fluide sur téléphone), bandeau de connexion, réglages du texte ---------- */
+/* Le flou d'arrière-plan coûte cher à chaque défilement : on ne le garde que sur la barre du bas.
+   Ailleurs, un fond un peu plus plein donne le même effet de « verre » sans ralentir. */
+.barre-compacte,
+.barre-compacte-haut,
+.feuille-appel-resume,
+.coran-sortir-plein-ecran,
+html[data-plein-ecran] .coran-zoom-boutons button,
+.remonter-en-haut {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.barre-compacte {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--teinte-verre) 97%, transparent) 0%,
+    color-mix(in srgb, var(--teinte-verre) 90%, transparent) 100%
+  );
+}
+.coran-sortir-plein-ecran,
+html[data-plein-ecran] .coran-zoom-boutons button {
+  background: color-mix(in srgb, var(--carte) 94%, transparent);
+}
+.remonter-en-haut {
+  background: color-mix(in srgb, var(--carte) 95%, transparent);
+}
+/* Bandeau « connexion lente » : au-dessus de la barre du bas sur téléphone. */
+.bandeau-lent button {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  min-height: 28px;
+}
+@media (max-width: 760px) {
+  .bandeau-hors-ligne {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+}
+/* Espacement des lignes choisi dans les réglages du Coran (la page du Mushaf garde ses lignes de livre). */
+.coran-basmala,
+.coran-versets:not(.coran-lignes) {
+  line-height: var(--interligne-coran, 2.25);
+}
