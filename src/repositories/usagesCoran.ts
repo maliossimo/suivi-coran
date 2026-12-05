@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { DateISO } from "@/domain/calendrier";
+import type { UsageJour } from "@/domain/serie";
 import type { LigneUsageCoran, QuoiCoran } from "@/domain/usagesCoran";
 import { creerClientServeur } from "@/lib/supabase/server";
 
@@ -49,4 +50,16 @@ export async function usagesCoranDepuis(depuis: DateISO): Promise<LigneUsageCora
       nombre: l.nombre,
       dernier: l.dernier,
     }));
+}
+
+/** Les jours d'activité de la personne connectée depuis une date (lectures, écoutes, récitations par jour). */
+export async function mesUsagesDepuis(depuis: DateISO): Promise<UsageJour[]> {
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc("mes_jours_actifs", { p_depuis: depuis });
+  if (error) return [];
+  return z
+    .array(
+      z.object({ jour: z.string(), quoi: z.enum(["lecture", "ecoute", "recitation"]), nombre: z.number() }),
+    )
+    .parse(data ?? []);
 }

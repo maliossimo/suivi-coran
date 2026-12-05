@@ -380,18 +380,17 @@ test.describe("Vérifier ma récitation", () => {
 });
 
 test.describe("Coran (élève)", () => {
-  test("l'onglet Coran : les cartes « Réciter » et « Lire et écouter », la lecture dans la sienne", async ({
-    page,
-  }) => {
+  test("l'onglet Coran : « Réciter » et les tuiles, la lecture dans la sienne", async ({ page }) => {
     await seConnecter(page, COMPTES.eleveA, /\/eleve/);
     await page.getByRole("link", { name: "Coran", exact: true }).first().click();
     await expect(page).toHaveURL(/\/eleve\/coran$/);
-    await expect(page.getByRole("heading", { name: "Réciter" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Lire et écouter" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Réciter ce passage" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Lire et écouter" })).toBeVisible();
+    await page.getByText("À quoi sert chaque outil ?").click();
     await expect(page.getByText("Ta voix n’est jamais enregistrée")).toBeVisible();
     await capture(page, "44-coran-eleve");
 
-    await page.getByRole("link", { name: "Ouvrir le Coran" }).click();
+    await page.getByRole("link", { name: "Lire et écouter" }).click();
     await expect(page).toHaveURL(/\/eleve\/coran\/lire/);
     await expect(page.locator(".coran-page[data-pret]")).toBeVisible();
     await expect(page.getByRole("button", { name: "Réciter", exact: true })).toBeVisible();
