@@ -19674,3 +19674,46 @@ button.recital-mot[data-revoir="oui"]::after {
   margin: 0;
   opacity: 0.7;
 }
+
+/* ---------- 1.86.1 : la courbe passe sous les mots, règles plus compactes, accueil Coran plus clair ---------- */
+.recital-regles {
+  gap: 5px 6px;
+}
+.recital-regles .recital-regle-nom {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+.coran-salut {
+  order: -2;
+}
+.rappel-mot {
+  order: -1;
+}
+.rappel-reglage {
+  order: 5;
+}
+.coran-aide {
+  order: 6;
+}
+.rappel-reglage input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--vert);
+}
+.rappel-reglage input[type="time"] {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--vert) 35%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.accueil-coran .carte-coran-action {
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  line-height: 1.25;
+  text-align: center;
+}

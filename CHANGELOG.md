@@ -9,6 +9,13 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.86.1] — 2026-12-05
+
+### Amélioré
+
+- Mode récital : la courbe de mélodie passe juste sous les mots, avant les règles de tajwid et la traduction, et les pastilles de règles sont plus petites : on la voit sans défiler, même avec plusieurs règles.
+- Accueil Coran de l'élève : le rappel doux se range sous les tuiles (le petit mot n'apparaît en haut que lorsqu'il est l'heure), cases et champ d'heure mieux dessinés, boutons plus lisibles.
+
 ## [1.86.0] — 2026-12-05
 
 ### Ajouté

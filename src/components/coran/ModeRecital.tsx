@@ -391,6 +391,22 @@ function VersetRecitalAffiche({
           })}
         </div>
 
+        {afficherCourbe ? (
+          <CourbeMelodie
+            melodie={melodie}
+            etat={etatMelodie}
+            onReessayer={onReessayerMelodie}
+            reperes={reperes}
+            mots={etiquettes}
+            audio={audio}
+            joue={joue}
+            voix={voix.melodie}
+            enregistre={voix.etat === "enregistre"}
+            comparaison={comparaison}
+            onEffacer={voix.effacer}
+          />
+        ) : null}
+
         {avecTajwid ? (
           <div className="recital-regles" role="status" aria-live="polite">
             {regles.map((f) => {
@@ -445,22 +461,6 @@ function VersetRecitalAffiche({
               {traduction.source.version ? ` (version ${traduction.source.version})` : ""}
             </small>
           </p>
-        ) : null}
-
-        {afficherCourbe ? (
-          <CourbeMelodie
-            melodie={melodie}
-            etat={etatMelodie}
-            onReessayer={onReessayerMelodie}
-            reperes={reperes}
-            mots={etiquettes}
-            audio={audio}
-            joue={joue}
-            voix={voix.melodie}
-            enregistre={voix.etat === "enregistre"}
-            comparaison={comparaison}
-            onEffacer={voix.effacer}
-          />
         ) : null}
 
         {voix.erreur ? (
