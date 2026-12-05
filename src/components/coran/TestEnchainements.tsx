@@ -38,12 +38,18 @@ export function TestEnchainements({
   );
   const nomDe = useMemo(() => new Map(sourates.map((s) => [s.numero, s])), [sourates]);
 
+  // Les enchaînements possibles sont lus par référence : un rafraîchissement de la page ne change pas la question en cours.
+  const choisisRef = useRef(choisis);
+  useEffect(() => {
+    choisisRef.current = choisis;
+  }, [choisis]);
   const suivante = useCallback(() => {
     setRevele(false);
-    setQuestion((q) => tirerEnchainement(choisis, Math.random, q));
-  }, [choisis]);
+    setQuestion((q) => tirerEnchainement(choisisRef.current, Math.random, q));
+  }, []);
 
-  useEffect(suivante, [suivante]);
+  // Première question, puis une nouvelle quand on change de sourate.
+  useEffect(suivante, [suivante, filtre]);
 
   // Textes de la sourate de la question (chargés une fois par sourate).
   useEffect(() => {
