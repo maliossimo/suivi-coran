@@ -9,6 +9,26 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.82.2] — 2026-12-05
+
+### Corrigé
+
+- Mode récital : l'étiquette « Note de base » n'est plus coupée ; les renvois de note de la traduction (« [1] ») s'affichent en petit exposant ; la courbe est plus lisse, sans tremblement dans les silences ; les mots (phonétique) sous la courbe apparaissent dès l'ouverture, avant la lecture.
+
+### Amélioré
+
+- Mode récital : courbe plus grande et plus lisible, la partie déjà récitée en or vif et la suite en pâle, aire dégradée sous la courbe, point lumineux, mot en cours légèrement soulevé, traduction et phonétique plus grandes.
+
+## [1.82.1] — 2026-12-05
+
+### Corrigé
+
+- Lecteur du Coran : avec le bouton du mode récital, la barre débordait et le bouton des réglages était coupé. Les boutons sont resserrés et le nom du récitateur cède la place : tout tient, même sur un petit téléphone.
+
+### Amélioré
+
+- Le bouton du mode récital a maintenant un contour doré pour le distinguer des autres commandes.
+
 ## [1.82.0] — 2026-12-05
 
 ### Ajouté

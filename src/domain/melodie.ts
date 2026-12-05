@@ -8,7 +8,11 @@ export const PAS_MELODIE_S = 0.025;
 /** Voix humaine : de 70 à 500 Hz. */
 const F_MIN = 70;
 const F_MAX = 500;
-const SEUIL_YIN = 0.2;
+const SEUIL_YIN = 0.15;
+/** Une fenêtre est « voisée » si sa force dépasse cette part de la voix la plus forte du verset. */
+const PART_ENERGIE = 0.06;
+/** Une suite de mesures plus courte que cela (75 ms) est un parasite, pas une note. */
+const MESURES_MIN = 3;
 
 export interface Melodie {
   /** Durée entre deux mesures (secondes). */
@@ -29,7 +33,12 @@ export function reduireDeMoitie(x: Float32Array): Float32Array {
  * Fréquence fondamentale (Hz) d'une fenêtre commençant à `debut`, ou null si la fenêtre n'est pas voisée.
  * `fenetre` : nombre d'échantillons comparés ; il faut `fenetre + tauMax` échantillons disponibles.
  */
-export function frequenceFenetre(x: Float32Array, debut: number, frequence: number): number | null {
+export function frequenceFenetre(
+  x: Float32Array,
+  debut: number,
+  frequence: number,
+  seuilForce = 0.01,
+): number | null {
   const tauMin = Math.max(2, Math.floor(frequence / F_MAX));
   const tauMax = Math.ceil(frequence / F_MIN);
   const fenetre = Math.ceil(frequence * 0.032);
@@ -38,7 +47,7 @@ export function frequenceFenetre(x: Float32Array, debut: number, frequence: numb
   // Fenêtre trop calme : on ne cherche pas de hauteur dans le bruit de fond.
   let energie = 0;
   for (let j = 0; j < fenetre; j++) energie += x[debut + j]! * x[debut + j]!;
-  if (Math.sqrt(energie / fenetre) < 0.01) return null;
+  if (Math.sqrt(energie / fenetre) < seuilForce) return null;
 
   // Différence cumulée normalisée (YIN).
   const diff = new Float32Array(tauMax + 1);
@@ -82,9 +91,13 @@ export function frequenceFenetre(x: Float32Array, debut: number, frequence: numb
 /** Hauteurs (Hz, 0 = pas de voix) toutes les 25 ms. */
 export function hauteursHz(x: Float32Array, frequence: number): number[] {
   const hop = Math.round(frequence * PAS_MELODIE_S);
+  // La voix la plus forte du verset donne l'échelle : en dessous d'une petite part, c'est du bruit de fond.
+  let crete = 0;
+  for (let i = 0; i < x.length; i++) crete = Math.max(crete, Math.abs(x[i]!));
+  const seuil = Math.max(0.01, crete * PART_ENERGIE);
   const resultat: number[] = [];
   for (let debut = 0; debut + hop < x.length; debut += hop)
-    resultat.push(frequenceFenetre(x, debut, frequence) ?? 0);
+    resultat.push(frequenceFenetre(x, debut, frequence, seuil) ?? 0);
   return resultat;
 }
 
@@ -117,18 +130,35 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
     dernier = v;
   }
 
-  // Une mesure sans voisine voisée (parasite) est retirée ; les autres sont lissées par médiane de 5.
-  const net = demiTons.map((v, i) =>
-    v !== null && (demiTons[i - 1] != null || demiTons[i + 1] != null) ? v : null,
-  );
-  const tons = net.map((v, i) => {
-    if (v === null) return null;
+  // Les suites trop courtes sont des parasites : on les retire.
+  const net: (number | null)[] = [...demiTons];
+  for (let debut = 0; debut < net.length;) {
+    if (net[debut] == null) {
+      debut++;
+      continue;
+    }
+    let fin = debut;
+    while (fin < net.length && net[fin] != null) fin++;
+    if (fin - debut < MESURES_MIN) for (let k = debut; k < fin; k++) net[k] = null;
+    debut = fin;
+  }
+  // Médiane de 7 (retire les à-coups), puis moyenne de 3 (adoucit le trait).
+  const mediane7 = net.map((v, i) => {
+    if (v === null || v === undefined) return null;
     const voisins: number[] = [];
-    for (let k = i - 2; k <= i + 2; k++) {
+    for (let k = i - 3; k <= i + 3; k++) {
       const w = net[k];
       if (w !== null && w !== undefined) voisins.push(w);
     }
-    return Math.round((mediane(voisins) / 2) * 100) / 100; // 1 ton = 2 demi-tons
+    return mediane(voisins);
+  });
+  const tons = mediane7.map((v, i) => {
+    if (v === null) return null;
+    const voisins = [mediane7[i - 1], v, mediane7[i + 1]].filter(
+      (w): w is number => w !== null && w !== undefined,
+    );
+    const moyenne = voisins.reduce((a, b) => a + b, 0) / voisins.length;
+    return Math.round((moyenne / 2) * 100) / 100; // 1 ton = 2 demi-tons
   });
   return { pas: PAS_MELODIE_S, tons };
 }

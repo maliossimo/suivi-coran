@@ -503,6 +503,21 @@ export function LectureCoran({
     },
     [recitation, telecharges],
   );
+  // Avant la lecture, les repères du verset affiché sont chargés pour que la courbe porte déjà ses mots.
+  useEffect(() => {
+    if (!recital || position || !pisteRecital || !recitation?.mots || pisteRecital.cles.length !== 1) return;
+    const url =
+      recitation.alignement && telecharges.has(fichierVerset(pisteRecital.sourate, pisteRecital.ayah))
+        ? adresseMots(recitation.alignement, pisteRecital.sourate, pisteRecital.ayah)
+        : `${recitation.mots}${pisteRecital.sourate}/${pisteRecital.ayah}.json`;
+    let actif = true;
+    void chargerReperes(url).then((r) => {
+      if (actif) setReperesAffiches(r);
+    });
+    return () => {
+      actif = false;
+    };
+  }, [recital, position, pisteRecital, recitation, telecharges]);
   const urlMelodie = recital ? adresseMelodie(pisteRecital) : null;
   const melodie = useMelodie(urlMelodie);
   // La mélodie du verset suivant se calcule d'avance : la courbe est là dès qu'il commence.
@@ -911,7 +926,7 @@ export function LectureCoran({
           {recitation?.suivi && !ecouteSeule && versetRecital ? (
             <button
               type="button"
-              className="coran-bouton"
+              className="coran-bouton coran-bouton-recital"
               onClick={() => setRecital(true)}
               aria-haspopup="dialog"
               aria-label="Mode récital"
