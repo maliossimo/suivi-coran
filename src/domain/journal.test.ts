@@ -17,6 +17,8 @@ describe("phraseAudit", () => {
     expect(phraseAudit("DELETE", "appels")).toBe("a supprimé un appel");
     expect(phraseAudit("SUPPRESSION_UTILISATEUR", "profils")).toBe("a supprimé un compte");
     expect(phraseAudit("CHANGEMENT_ESPACE", "comptes_lies")).toBe("a changé d’espace");
+    expect(phraseAudit("LIEN_COMPTES", "comptes_lies")).toBe("a lié deux comptes");
+    expect(phraseAudit("RUPTURE_LIEN", "comptes_lies")).toBe("a délié deux comptes");
   });
 
   it("garde le code d'un élément inconnu", () => {

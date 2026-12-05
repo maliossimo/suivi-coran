@@ -25,6 +25,7 @@ export default async function PageLireCoran({
       role={profil.role}
       choixLecture={profil.role === "admin"}
       reciterInitial={reciterInitial}
+      compteId={profil.id}
     />
   );
 }

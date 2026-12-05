@@ -38,6 +38,8 @@ export interface Reglages {
   mushafLibre: boolean;
   /** Numéros des versets : chiffres arabes (rosace du Mushaf) ou occidentaux. */
   chiffres: "arabes" | "occidentaux";
+  /** Espacement entre les lignes : 0 serré, 1 normal, 2 aéré (indice dans INTERLIGNES). */
+  interligne: number;
   /** Mots à revoir (ratés en récitation) : soulignés sur la page, listés dans Réciter et la progression. */
   soulignerARevoir: boolean;
 }
@@ -56,6 +58,9 @@ export const MINUTERIES = [0, 15, 30, 60, -1] as const;
 export type ChoixMinuterie = (typeof MINUTERIES)[number];
 
 export const TAILLES = [22, 26, 30, 34, 40, 46];
+/** Hauteur de ligne du texte du Coran : serré, normal, aéré. */
+export const INTERLIGNES = [1.85, 2.25, 2.75];
+const LIBELLES_INTERLIGNE = ["Serré", "Normal", "Aéré"];
 const VITESSES = [0.75, 1, 1.25, 1.5];
 
 /** Feuille des réglages : récitation, affichage, hors ligne. */
@@ -227,6 +232,24 @@ export function ReglagesCoran({
               <Plus size={16} aria-hidden="true" />
             </button>
           </div>
+        </div>
+        <div className="coran-reglage">
+          <span>Espacement des lignes</span>
+          <div className="coran-choix-ligne" role="group" aria-label="Espacement des lignes">
+            {LIBELLES_INTERLIGNE.map((libelle, i) => (
+              <button
+                key={libelle}
+                type="button"
+                aria-pressed={reglages.interligne === i}
+                onClick={() => modifier({ interligne: i })}
+              >
+                {libelle}
+              </button>
+            ))}
+          </div>
+          {vue === "page" && !reglages.mushafLibre ? (
+            <small>Dans la page du Mushaf, les lignes restent comme dans le livre.</small>
+          ) : null}
         </div>
         <div className="coran-interrupteurs">
           {lecture === "hafs" ? (

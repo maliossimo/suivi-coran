@@ -7,6 +7,7 @@ import {
   lier,
   comptesLiesDe,
   noterChangementEspace,
+  noterLien,
   ouvrirSessionDe,
   tousLesLiens,
   type CompteLie,
@@ -55,6 +56,9 @@ export async function lierMonCompte(acteur: Profil, emailBrut: unknown): Promise
   const id = await idParEmail(email.data);
   if (!id) return { ok: false, erreur: "Aucun compte avec cette adresse." };
   if (id === acteur.id) return { ok: false, erreur: "C’est ton propre compte." };
+  // Sans trace dans le journal, on ne crée pas le lien.
+  if (!(await noterLien("LIEN_COMPTES", acteur.id, acteur.id, id)))
+    return { ok: false, erreur: "Impossible de noter ce lien dans le journal." };
   return (await lier(acteur.id, id))
     ? { ok: true }
     : { ok: false, erreur: "Impossible de lier ces comptes (le compte existe-t-il bien ?)." };
@@ -66,6 +70,8 @@ export async function delierComptes(acteur: Profil, aBrut: unknown, bBrut: unkno
   const a = z.string().uuid().safeParse(aBrut);
   const b = z.string().uuid().safeParse(bBrut);
   if (!a.success || !b.success) return { ok: false, erreur: "Compte introuvable." };
+  if (!(await noterLien("RUPTURE_LIEN", acteur.id, a.data, b.data)))
+    return { ok: false, erreur: "Impossible de noter ce retrait dans le journal." };
   return (await delier(a.data, b.data))
     ? { ok: true }
     : { ok: false, erreur: "Impossible de retirer ce lien." };

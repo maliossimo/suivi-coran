@@ -172,7 +172,15 @@ export async function nommerResponsable(
 const schemaFiltres = z.object({
   personne: z.string().uuid().optional().catch(undefined),
   action: z
-    .enum(["INSERT", "UPDATE", "DELETE", "SUPPRESSION_UTILISATEUR", "CHANGEMENT_ESPACE"])
+    .enum([
+      "INSERT",
+      "UPDATE",
+      "DELETE",
+      "SUPPRESSION_UTILISATEUR",
+      "CHANGEMENT_ESPACE",
+      "LIEN_COMPTES",
+      "RUPTURE_LIEN",
+    ])
     .optional()
     .catch(undefined),
   table: z

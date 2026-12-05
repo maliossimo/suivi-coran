@@ -18,6 +18,7 @@ export default async function PageCoran({
       nom={`${profil.prenom} ${profil.nom}`.trim()}
       role={profil.role}
       choixLecture
+      compteId={profil.id}
     />
   );
 }
