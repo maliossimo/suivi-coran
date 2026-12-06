@@ -9,6 +9,16 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.97.0] — 2026-12-06
+
+### Modifié
+
+- Mode récital : la frise affiche toujours le nom de chaque mot (dans un bloc étroit, il se lit de bas en haut) et une pastille pour chaque règle de tajwid du mot (madd, idghâm, ikhfâ’, ghunna, qalqala…), même quand il n'y a pas de madd.
+
+### Supprimé
+
+- Mode récital : le sens français sous chaque mot arabe, avec son réglage, sa source et tout le code associé.
+
 ## [1.96.0] — 2026-12-06
 
 ### Ajouté
