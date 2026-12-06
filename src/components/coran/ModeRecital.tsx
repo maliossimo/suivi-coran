@@ -509,7 +509,7 @@ function VersetRecitalAffiche({
                 ) : (
                   <Music size={16} aria-hidden="true" />
                 )}
-                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire" : "Ma mélodie"}
+                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire" : "Compare ma voix"}
               </button>
             </>
           ) : null}
