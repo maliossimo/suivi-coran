@@ -9,6 +9,14 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.90.0] — 2026-12-06
+
+### Amélioré
+
+- Courbe de mélodie plus précise : lissage moins fort (les courts ornements ne sont plus aplatis), détection de hauteur plus exigeante, repères de demi-ton, petits traits à l'instant de chaque mot, lecture en direct du temps et de la hauteur (« 3,2 s · +2,4 tons ») et amplitude/durée sous la courbe.
+- On peut toucher ou glisser le doigt sur la courbe pour se déplacer dans la récitation ; le point se repositionne même à l'arrêt.
+- Page du récital plus vivante : fond avec une aurore lente or et verte, mot actif qui rayonne (animations coupées si l'appareil demande moins de mouvement).
+
 ## [1.89.0] — 2026-12-06
 
 ### Amélioré

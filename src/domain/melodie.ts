@@ -8,7 +8,7 @@ export const PAS_MELODIE_S = 0.025;
 /** Voix humaine : de 70 à 500 Hz. */
 const F_MIN = 70;
 const F_MAX = 500;
-const SEUIL_YIN = 0.15;
+const SEUIL_YIN = 0.12;
 /** Une fenêtre est « voisée » si sa force dépasse cette part de la voix la plus forte du verset. */
 const PART_ENERGIE = 0.09;
 /** Une suite de mesures plus courte que cela (75 ms) est un parasite, pas une note. */
@@ -142,21 +142,21 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
     if (fin - debut < MESURES_MIN) for (let k = debut; k < fin; k++) net[k] = null;
     debut = fin;
   }
-  // Médiane de 11 (retire les à-coups), puis moyenne de 5 (adoucit le trait).
-  const mediane7 = net.map((v, i) => {
+  // Médiane de 5 (125 ms : retire les à-coups sans effacer les ornements), puis moyenne de 3 ; le tracé est
+  // ensuite adouci à l'affichage par une spline.
+  const lissee = net.map((v, i) => {
     if (v === null || v === undefined) return null;
     const voisins: number[] = [];
-    for (let k = i - 5; k <= i + 5; k++) {
+    for (let k = i - 2; k <= i + 2; k++) {
       const w = net[k];
       if (w !== null && w !== undefined) voisins.push(w);
     }
     return mediane(voisins);
   });
-  const tons = mediane7.map((v, i) => {
+  const tons = lissee.map((v, i) => {
     if (v === null) return null;
-    const voisins = [mediane7[i - 2], mediane7[i - 1], v, mediane7[i + 1], mediane7[i + 2]].filter(
-      (w): w is number => w !== null && w !== undefined,
-    );
+    const autour = [lissee[i - 1], v, lissee[i + 1]];
+    const voisins = autour.filter((w): w is number => w != null);
     const moyenne = voisins.reduce((a, b) => a + b, 0) / voisins.length;
     return Math.round((moyenne / 2) * 100) / 100; // 1 ton = 2 demi-tons
   });
