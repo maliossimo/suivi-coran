@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.89.0] — 2026-12-06
+
+### Amélioré
+
+- Courbe de mélodie du récital : trait plus doux (spline sans angles), partie récitée en dégradé or avec une lueur, tracé qui se dessine à l'ouverture, point lumineux qui pulse et glisse sans à-coups (l'horloge de l'audio est prolongée entre deux mesures et la hauteur est interpolée). Animations désactivées si l'appareil demande moins de mouvement.
+
 ## [1.88.0] — 2026-12-05
 
 ### Amélioré
