@@ -5,6 +5,7 @@ import {
   Music,
   Pause,
   Play,
+  Repeat1,
   RotateCcw,
   Settings2,
   Share2,
@@ -104,6 +105,16 @@ export function ModeRecital(props: Props) {
   const onFermer = useCallback(() => fermer.current(), []);
   const { reglages, modifier } = useReglagesRecital(compteId);
   const [panneau, setPanneau] = useState(false);
+  // Répéter le verset : le lecteur le rejoue au lieu de passer au suivant (aucun « fin » n'est alors envoyé).
+  const [boucle, setBoucle] = useState(false);
+  const lecteurAudio = props.audio;
+  useEffect(() => {
+    const a = lecteurAudio.current;
+    if (a) a.loop = boucle;
+    return () => {
+      if (a) a.loop = false;
+    };
+  }, [boucle, lecteurAudio, verset?.n]);
 
   // L'écran reste allumé pendant le récital ; la page derrière ne défile pas.
   useEffect(() => {
@@ -172,6 +183,8 @@ export function ModeRecital(props: Props) {
         key={verset ? `${verset.sourate}:${verset.n}` : "vide"}
         {...props}
         reglages={reglages}
+        boucle={boucle}
+        onBoucle={() => setBoucle((b) => !b)}
       />
 
       {panneau ? (
@@ -207,7 +220,9 @@ function VersetRecitalAffiche({
   onMot,
   onMarquerMot,
   reglages,
-}: Props & { reglages: ReglagesRecital }) {
+  boucle,
+  onBoucle,
+}: Props & { reglages: ReglagesRecital; boucle: boolean; onBoucle: () => void }) {
   const traduction = useTraduction(
     lecture,
     verset?.sourate ?? null,
@@ -272,10 +287,12 @@ function VersetRecitalAffiche({
     if (appui.current.minuterie) clearTimeout(appui.current.minuterie);
     appui.current.minuterie = null;
   };
+  // Un glissement horizontal sur les mots change de verset ; il ne compte alors ni comme un toucher ni comme un appui long.
+  const balayage = useRef<{ x: number; y: number; deplace: boolean } | null>(null);
   const finAppui = (n: number) => {
     const etaitLongue = appui.current.longue;
     annulerAppui();
-    if (etaitLongue) return;
+    if (etaitLongue || balayage.current?.deplace) return;
     setTouches((t) => new Set(t).add(n));
     setDernierTouche(n);
     if (voix.etat === "enregistre") voix.arreter();
@@ -354,6 +371,24 @@ function VersetRecitalAffiche({
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
   const motActif = mot;
 
+  // Le filet sous le mot récité se remplit au rythme du mot (variable CSS --p, image par image).
+  useEffect(() => {
+    if (mot === null || !reperes) return;
+    const repere = reperes.find((r) => r.mot === mot);
+    if (!repere) return;
+    let image = 0;
+    const maj = () => {
+      const lecteur = audio.current;
+      const el = motsRef.current?.querySelector<HTMLElement>('[data-etat="actif"]');
+      if (!lecteur || !el) return;
+      const part = (lecteur.currentTime * 1000 - repere.debut) / Math.max(1, repere.fin - repere.debut);
+      el.style.setProperty("--p", String(Math.max(0, Math.min(1, part))));
+      if (joue) image = requestAnimationFrame(maj);
+    };
+    maj();
+    return () => cancelAnimationFrame(image);
+  }, [mot, reperes, joue, audio]);
+
   // Un très long verset défile dans sa zone : le mot récité y reste en vue, le reste de l'écran ne bouge pas.
   useEffect(() => {
     const zone = motsRef.current;
@@ -396,6 +431,30 @@ function VersetRecitalAffiche({
           dir="rtl"
           ref={motsRef}
           style={{ "--echelle": echelleDuVerset(mots.length) } as CSSProperties}
+          onPointerDown={(e) => {
+            balayage.current = { x: e.clientX, y: e.clientY, deplace: false };
+          }}
+          onPointerMove={(e) => {
+            const b = balayage.current;
+            if (b && !b.deplace && Math.hypot(e.clientX - b.x, e.clientY - b.y) > 12) {
+              b.deplace = true;
+              annulerAppui();
+            }
+          }}
+          onPointerUp={(e) => {
+            const b = balayage.current;
+            if (!b) return;
+            const dx = e.clientX - b.x;
+            const dy = e.clientY - b.y;
+            if (Math.abs(dx) > 64 && Math.abs(dy) < 48) {
+              navigator.vibrate?.(8);
+              if (dx < 0) onSuivant();
+              else onPrecedent();
+            }
+          }}
+          onPointerCancel={() => {
+            balayage.current = null;
+          }}
         >
           {mots.map((m, rang) => {
             const e = etat(m.n);
@@ -549,6 +608,15 @@ function VersetRecitalAffiche({
       </div>
 
       <div className="recital-commandes">
+        <button
+          type="button"
+          className="recital-boucle"
+          aria-pressed={boucle}
+          onClick={onBoucle}
+          aria-label={boucle ? "Ne plus répéter le verset" : "Répéter le verset"}
+        >
+          <Repeat1 size={20} aria-hidden="true" />
+        </button>
         <button type="button" onClick={onPrecedent} aria-label="Verset précédent">
           <SkipBack size={26} aria-hidden="true" />
         </button>
@@ -564,6 +632,7 @@ function VersetRecitalAffiche({
         <button type="button" onClick={onSuivant} aria-label="Verset suivant">
           <SkipForward size={26} aria-hidden="true" />
         </button>
+        <span className="recital-commandes-vide" aria-hidden="true" />
       </div>
     </>
   );
