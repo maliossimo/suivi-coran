@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.92.1] — 2026-12-06
+
+### Corrigé
+
+- Mode récital : un verset court s'affiche en plus grand (au lieu de laisser de grands vides au-dessus et en dessous) ; la pastille « Mélodie en direct » ne chevauche plus l'axe de la courbe ; les pastilles de tajwid sont plus fines et s'estompent à droite quand il y en a plus que la largeur.
+
 ## [1.92.0] — 2026-12-06
 
 ### Amélioré
