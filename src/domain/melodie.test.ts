@@ -44,4 +44,10 @@ describe("melodieDepuisHz", () => {
     const { tons } = melodieDepuisHz(hz);
     expect(Math.max(...(tons.filter((t) => t !== null) as number[]))).toBeLessThan(1);
   });
+
+  it("garde un court ornement d'un ton (100 ms) au lieu de l'aplatir", () => {
+    const hz = [...Array(8).fill(200), ...Array(4).fill(224), ...Array(8).fill(200)];
+    const { tons } = melodieDepuisHz(hz);
+    expect(Math.max(...(tons.filter((t) => t !== null) as number[]))).toBeGreaterThan(0.7);
+  });
 });
