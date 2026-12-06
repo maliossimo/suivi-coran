@@ -722,7 +722,7 @@ function PanneauRecital({
         </header>
         {interrupteur("phonetique", "Phonétique sous chaque mot")}
         {interrupteur("traduction", "Traduction française")}
-        {interrupteur("courbe", "Courbe de la mélodie")}
+        {interrupteur("courbe", "Courbe de l’intonation")}
         {interrupteur("tajwid", "Couleurs et règles du tajwid")}
         {reglages.tajwid ? (
           <details className="recital-legende-tajwid">
@@ -829,7 +829,7 @@ function lisse(p: readonly [number, number][]): string {
   return d;
 }
 
-/** Le trait (et l'aire dessous) d'une mélodie ; un silence de plus de 8 mesures (0,2 s) coupe le trait. */
+/** Le trait (et le ruban dessous) de la courbe ; un silence de plus de 8 mesures (0,2 s) coupe le trait. */
 function tracer(
   m: Melodie,
   duree: number,
@@ -862,7 +862,9 @@ function tracer(
     const xn = p[p.length - 1]![0];
     const corps = lisse(p);
     chemin += `M${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}`;
-    aire += `M${x0.toFixed(1)} ${fond} L${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}L${xn.toFixed(1)} ${fond} Z `;
+    // Un ruban sous le trait (et non une aire jusqu'au fond) : pas de grands blocs verticaux aux extrémités.
+    const dessous = p.map(([px, py]) => [px, Math.min(fond, py + 26)] as [number, number]).reverse();
+    aire += `M${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}L${xn.toFixed(1)} ${dessous[0]![1].toFixed(1)} ${lisse(dessous)}Z `;
   }
   return { chemin, aire };
 }
@@ -899,7 +901,7 @@ function CourbeMelodie({
     const duree = melodie.tons.length * melodie.pas;
     const tous = valeurs;
     const bas = Math.min(-0.6, Math.min(...tous) - 0.2);
-    const haut = Math.max(4.2, Math.max(...tous) + 0.4);
+    const haut = Math.max(2.5, Math.ceil(Math.max(...tous) + 0.3));
     const x = (t: number) => MARGE.gauche + (t / duree) * (LARGEUR - MARGE.gauche - MARGE.droite);
     const y = (ton: number) =>
       MARGE.haut + (1 - (ton - bas) / (haut - bas)) * (HAUTEUR - MARGE.haut - MARGE.bas);
@@ -1019,9 +1021,9 @@ function CourbeMelodie({
     return (
       <p className="recital-courbe-vide" role="status">
         {etat === "attente" ? (
-          "Analyse de la voix en cours…"
+          "Analyse de la récitation en cours…"
         ) : etat === "aucune" ? (
-          "Cette récitation n’a pas de courbe de mélodie."
+          "Cette récitation n’a pas de courbe d’intonation."
         ) : etat === "impossible" ? (
           <>
             {horsLigne
@@ -1041,12 +1043,12 @@ function CourbeMelodie({
     <figure className="recital-courbe">
       <span className="recital-badge" data-joue={joue ? "oui" : undefined}>
         <i aria-hidden="true" />
-        {joue ? "Mélodie en direct" : "Mélodie du récitateur"}
+        {joue ? "Intonation en direct" : "Intonation du récitateur"}
       </span>
       <svg
         viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
         role="img"
-        aria-label="Courbe de la mélodie de la voix (toucher pour se déplacer dans la récitation)"
+        aria-label="Courbe de l’intonation du récitateur (toucher pour se déplacer dans la récitation)"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           aller(e);
