@@ -390,7 +390,13 @@ function VersetRecitalAffiche({
         </div>
       ) : null}
       <div className="recital-corps">
-        <div className="recital-mots" lang="ar" dir="rtl" ref={motsRef}>
+        <div
+          className="recital-mots"
+          lang="ar"
+          dir="rtl"
+          ref={motsRef}
+          style={{ "--echelle": echelleDuVerset(mots.length) } as CSSProperties}
+        >
           {mots.map((m, rang) => {
             const e = etat(m.n);
             const vu = touches.has(m.n) || e === "actif" || e === "dit";
@@ -561,6 +567,15 @@ function VersetRecitalAffiche({
       </div>
     </>
   );
+}
+
+/** Un verset court s'affiche en plus grand pour remplir l'écran ; un long garde la taille normale. */
+function echelleDuVerset(nbMots: number): number {
+  if (nbMots <= 3) return 1.9;
+  if (nbMots <= 5) return 1.6;
+  if (nbMots <= 8) return 1.3;
+  if (nbMots <= 12) return 1.12;
+  return 1;
 }
 
 const CIRCONFERENCE = 2 * Math.PI * 29;
@@ -786,8 +801,8 @@ function PanneauRecital({
 }
 
 const LARGEUR = 320;
-const HAUTEUR = 172;
-const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 46 };
+const HAUTEUR = 184;
+const MARGE = { gauche: 58, droite: 10, haut: 26, bas: 46 };
 /** Lignes (hauteur en pixels du dessin) des noms sous la courbe : ils se répartissent pour ne pas se chevaucher. */
 const LIGNES_NOMS = [HAUTEUR - 31, HAUTEUR - 20, HAUTEUR - 9];
 
