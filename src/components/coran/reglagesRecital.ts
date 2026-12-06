@@ -13,6 +13,8 @@ export interface ReglagesRecital {
   tajwid: boolean;
   /** Explication sous chaque règle (sinon : le nom seul, l'explication s'ouvre d'un toucher). */
   explications: boolean;
+  /** Calage de la courbe sur le son, en millisecondes (positif : la courbe attend un peu plus). */
+  calage: number;
 }
 
 export const REGLAGES_RECITAL: ReglagesRecital = {
@@ -22,7 +24,10 @@ export const REGLAGES_RECITAL: ReglagesRecital = {
   taille: 1,
   tajwid: true,
   explications: false,
+  calage: 0,
 };
+
+export const CALAGE_MAX_MS = 400;
 
 const cle = (compteId: string) => `recital-reglages:${compteId}`;
 
@@ -38,6 +43,10 @@ function lire(compteId: string): ReglagesRecital {
       taille: b.taille === 0 || b.taille === 2 ? b.taille : 1,
       tajwid: b.tajwid !== false,
       explications: b.explications === true,
+      calage:
+        typeof b.calage === "number" && Number.isFinite(b.calage)
+          ? Math.max(-CALAGE_MAX_MS, Math.min(CALAGE_MAX_MS, Math.round(b.calage)))
+          : 0,
     };
   } catch {
     return REGLAGES_RECITAL;
