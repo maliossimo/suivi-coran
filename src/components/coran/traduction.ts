@@ -3,18 +3,20 @@
 import { useEffect, useState } from "react";
 import type { ExplicationsAffichees } from "./types";
 
-/** Adresse de la traduction française d'une sourate (Muhammad Hamidullah, QuranEnc.com). */
-const adresse = (lecture: string, sourate: number) =>
-  `/api/coran/traduction?lecture=${lecture}&sourate=${sourate}`;
+/** Adresse d'un texte français d'une sourate : la traduction (Hamidullah) ou l'explication (Al-Mukhtasar), QuranEnc.com. */
+const adresse = (type: TypeTexte, lecture: string, sourate: number) =>
+  `/api/coran/${type}?lecture=${lecture}&sourate=${sourate}`;
+
+type TypeTexte = "traduction" | "explication";
 
 /** Sourates déjà chargées pendant la visite. */
 const chargees = new Map<string, Promise<ExplicationsAffichees>>();
 
-function charger(lecture: string, sourate: number): Promise<ExplicationsAffichees> {
-  const cle = `${lecture}-${sourate}`;
+function charger(type: TypeTexte, lecture: string, sourate: number): Promise<ExplicationsAffichees> {
+  const cle = `${type}-${lecture}-${sourate}`;
   let p = chargees.get(cle);
   if (!p) {
-    p = fetch(adresse(lecture, sourate), { credentials: "same-origin" }).then(async (r) => {
+    p = fetch(adresse(type, lecture, sourate), { credentials: "same-origin" }).then(async (r) => {
       if (!r.ok) throw new Error(String(r.status));
       return (await r.json()) as ExplicationsAffichees;
     });
@@ -36,23 +38,43 @@ export function useTraduction(
   sourate: number | null,
   n: number | null,
 ): TraductionAffichee | null {
+  return useTexte("traduction", lecture, sourate, n, true);
+}
+
+/** Explication (Al-Mukhtasar) du verset `n` ; ne charge que si `actif` (quand la fiche est ouverte). */
+export function useExplication(
+  lecture: string,
+  sourate: number | null,
+  n: number | null,
+  actif: boolean,
+): TraductionAffichee | null {
+  return useTexte("explication", lecture, sourate, n, actif);
+}
+
+function useTexte(
+  type: TypeTexte,
+  lecture: string,
+  sourate: number | null,
+  n: number | null,
+  actif: boolean,
+): TraductionAffichee | null {
   const [trouvee, setTrouvee] = useState<{ cle: string; valeur: TraductionAffichee | null } | null>(null);
-  const cle = sourate && n ? `${lecture}-${sourate}-${n}` : null;
+  const cle = sourate && n ? `${type}-${lecture}-${sourate}-${n}` : null;
   useEffect(() => {
-    if (!sourate || !n || !cle) return;
-    let actif = true;
-    charger(lecture, sourate)
+    if (!actif || !sourate || !n || !cle) return;
+    let vivant = true;
+    charger(type, lecture, sourate)
       .then((e) => {
         const versets = e.versets[n] ?? [];
         const texte = versets.map((v) => v.texte).join(" ");
-        if (actif) setTrouvee({ cle, valeur: texte ? { texte, source: e.source } : null });
+        if (vivant) setTrouvee({ cle, valeur: texte ? { texte, source: e.source } : null });
       })
       .catch(() => {
-        if (actif) setTrouvee({ cle, valeur: null });
+        if (vivant) setTrouvee({ cle, valeur: null });
       });
     return () => {
-      actif = false;
+      vivant = false;
     };
-  }, [lecture, sourate, n, cle]);
+  }, [type, actif, lecture, sourate, n, cle]);
   return trouvee && trouvee.cle === cle ? trouvee.valeur : null;
 }
