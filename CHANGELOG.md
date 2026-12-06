@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.93.0] — 2026-12-06
+
+### Ajouté
+
+- Mode récital : le filet sous le mot récité se remplit au rythme du mot ; glisser le doigt à gauche ou à droite sur les mots passe au verset suivant ou précédent ; bouton « Répéter le verset » à côté des commandes (le verset se rejoue en boucle jusqu'à ce qu'on le coupe).
+
 ## [1.92.1] — 2026-12-06
 
 ### Corrigé

@@ -20342,3 +20342,34 @@ button.recital-mot[data-revoir="oui"]::after {
   font-size: 9.5px;
   line-height: 18px;
 }
+
+/* ---------- 1.93.0 : filet qui se remplit dans le mot, balayage entre versets, répétition du verset ---------- */
+.recital .recital-mot[data-etat="actif"]::after {
+  left: auto;
+  right: 14%;
+  width: calc(var(--p, 0) * 72%);
+  background: linear-gradient(270deg, #fff6d6, #e2be6e);
+  box-shadow: 0 0 8px rgba(246, 220, 148, 0.85);
+  animation: none;
+}
+.recital .recital-mots {
+  touch-action: pan-y;
+}
+.recital .recital-commandes {
+  justify-content: center;
+}
+.recital .recital-commandes .recital-boucle,
+.recital .recital-commandes .recital-commandes-vide {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.recital .recital-commandes .recital-boucle {
+  color: rgba(241, 234, 214, 0.75);
+}
+.recital .recital-commandes .recital-boucle[aria-pressed="true"] {
+  border-color: #f6dc94;
+  background: rgba(246, 220, 148, 0.22);
+  color: #fff1c2;
+  box-shadow: 0 0 14px rgba(246, 220, 148, 0.45);
+}
