@@ -25,7 +25,7 @@ export async function chargerMotsAMots(
   const d = schemaDemande.safeParse(brut);
   if (!d.success || d.data.lecture !== "hafs") return null;
   const mots = await motsAMotsDuVerset(d.data.sourate, d.data.verset);
-  if (mots.length === 0 || mots.every((m) => m === "")) return null;
+  if (!mots || mots.length === 0 || mots.every((m) => m === "")) return null;
   return {
     mots,
     source: { nom: "Quran.com", lien: `https://quran.com/${d.data.sourate}/${d.data.verset}` },

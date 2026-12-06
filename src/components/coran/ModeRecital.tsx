@@ -423,6 +423,11 @@ function VersetRecitalAffiche({
     reglages.motAMot || fiche,
   );
   const afficherCourbe = reglages.courbe;
+  // Frise, courbe et sens des mots se partagent l'écran : l'arabe rétrécit un peu pour que tout tienne sans défiler.
+  const echelle =
+    echelleDuVerset(mots.length) *
+    (reglages.frise && afficherCourbe ? 0.72 : 1) *
+    (reglages.motAMot && motsAMots ? 0.9 : 1);
   const etiquettes = reglages.phonetique ? mots : mots.map((m) => ({ ...m, phonetique: "" }));
 
   // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt) : celles colorées
@@ -523,7 +528,7 @@ function VersetRecitalAffiche({
           lang="ar"
           dir="rtl"
           ref={motsRef}
-          style={{ "--echelle": echelleDuVerset(mots.length) } as CSSProperties}
+          style={{ "--echelle": echelle } as CSSProperties}
           onPointerDown={(e) => {
             balayage.current = { x: e.clientX, y: e.clientY, deplace: false };
           }}
