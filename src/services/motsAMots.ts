@@ -28,6 +28,6 @@ export async function chargerMotsAMots(
   if (!mots || mots.length === 0 || mots.every((m) => m === "")) return null;
   return {
     mots,
-    source: { nom: "Quran.com", lien: `https://quran.com/${d.data.sourate}/${d.data.verset}` },
+    source: { nom: "Dr Usama Nonnenmacher (CoranMot)", lien: "https://github.com/DrUsamaN/CoranMot" },
   };
 }

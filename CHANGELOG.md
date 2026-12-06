@@ -9,6 +9,16 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.96.0] — 2026-12-06
+
+### Ajouté
+
+- Mode récital : le sens de chaque mot s'affiche en français, d'après la traduction mot à mot du Dr Usama Nonnenmacher (projet CoranMot), citée à l'écran. Les textes sont repris tels quels, sans identifiants ni appel externe.
+
+### Modifié
+
+- Le mot à mot ne dépend plus de Quran.com (qui répondait en anglais).
+
 ## [1.95.2] — 2026-12-06
 
 ### Modifié
