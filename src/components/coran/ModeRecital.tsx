@@ -48,7 +48,6 @@ import { signesApresLesMots } from "@/domain/signesArret";
 import { carteVerset, partagerCarte } from "./carteVerset";
 import { FicheRecital } from "./FicheRecital";
 import { FriseMots } from "./FriseMots";
-import { useMotsAMots } from "./motsAMots";
 import type { EtatMelodie } from "./melodie";
 import { CALAGE_MAX_MS, useReglagesRecital, type ReglagesRecital } from "./reglagesRecital";
 import { useTraduction } from "./traduction";
@@ -415,19 +414,9 @@ function VersetRecitalAffiche({
     return () => cancelAnimationFrame(image);
   }, [repetition, bornes, reperes, audio]);
 
-  const motsAMots = useMotsAMots(
-    lecture,
-    verset?.sourate ?? null,
-    verset && verset.n > 0 ? verset.n : null,
-    mots.length,
-    reglages.motAMot || fiche,
-  );
   const afficherCourbe = reglages.courbe;
-  // Frise, courbe et sens des mots se partagent l'écran : l'arabe rétrécit un peu pour que tout tienne sans défiler.
-  const echelle =
-    echelleDuVerset(mots.length) *
-    (reglages.frise && afficherCourbe ? 0.72 : 1) *
-    (reglages.motAMot && motsAMots ? 0.9 : 1);
+  // Frise et courbe se partagent l'écran : l'arabe rétrécit un peu pour que tout tienne sans défiler.
+  const echelle = echelleDuVerset(mots.length) * (reglages.frise && afficherCourbe ? 0.66 : 1);
   const etiquettes = reglages.phonetique ? mots : mots.map((m) => ({ ...m, phonetique: "" }));
 
   // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt) : celles colorées
@@ -442,6 +431,17 @@ function VersetRecitalAffiche({
       for (const r of reglesDuRang(mots, i)) if (!vues.has(r.cle)) vues.set(r.cle, r);
     return [...vues.values()];
   }, [mots]);
+  // Chaque mot de la frise garde toutes ses règles, même sans madd.
+  const motsFrise = useMemo(
+    () =>
+      mots.map((m, i) => ({
+        n: m.n,
+        phonetique: m.phonetique,
+        arret: m.arret,
+        regles: reglesDuRang(mots, i),
+      })),
+    [mots],
+  );
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
   const motActif = mot;
   const rangFocus = mots.findIndex((x) => x.n === motFocus);
@@ -450,7 +450,6 @@ function VersetRecitalAffiche({
     ? {
         texte: focus.texte,
         phonetique: focus.phonetique,
-        sens: motsAMots?.mots[rangFocus] || null,
         regles,
         madd: focus.madd,
         arret: focus.arret,
@@ -601,11 +600,6 @@ function VersetRecitalAffiche({
                     {m.phonetique}
                   </span>
                 ) : null}
-                {reglages.motAMot && motsAMots?.mots[rang] && !arabeMasque ? (
-                  <span className="recital-sens" lang="fr" dir="ltr">
-                    {motsAMots.mots[rang]}
-                  </span>
-                ) : null}
               </button>
             );
           })}
@@ -615,7 +609,7 @@ function VersetRecitalAffiche({
           <>
             <FriseMots
               reperes={reperes}
-              mots={mots}
+              mots={motsFrise}
               audio={audio}
               joue={joue}
               mot={mot}
@@ -680,15 +674,6 @@ function VersetRecitalAffiche({
               Traduction : Muhammad Hamidullah · {traduction.source.editeur}
               {traduction.source.version ? ` (version ${traduction.source.version})` : ""}
             </small>
-          </p>
-        ) : null}
-
-        {reglages.motAMot && motsAMots ? (
-          <p className="recital-source-mots">
-            Sens des mots :{" "}
-            <a href={motsAMots.source.lien} target="_blank" rel="noopener noreferrer">
-              {motsAMots.source.nom}
-            </a>
           </p>
         ) : null}
 
@@ -786,7 +771,6 @@ function VersetRecitalAffiche({
           n={verset.n}
           nomLatin={verset.nomLatin}
           mot={ficheMot}
-          sourceMots={motsAMots?.source ?? null}
           onFermer={() => setFiche(false)}
         />
       ) : null}
@@ -955,7 +939,7 @@ function PanneauRecital({
   onFermer: () => void;
 }) {
   const interrupteur = (
-    cle: "phonetique" | "motAMot" | "traduction" | "frise" | "courbe" | "tajwid" | "explications",
+    cle: "phonetique" | "traduction" | "frise" | "courbe" | "tajwid" | "explications",
     libelle: string,
   ) => (
     <label className="recital-ligne">
@@ -984,7 +968,6 @@ function PanneauRecital({
           </button>
         </header>
         {interrupteur("phonetique", "Phonétique sous chaque mot")}
-        {interrupteur("motAMot", "Sens de chaque mot (français)")}
         {interrupteur("traduction", "Traduction française")}
         {interrupteur("frise", "Frise des mots (durées, madd, arrêts)")}
         {interrupteur("courbe", "Courbe de l’intonation")}
