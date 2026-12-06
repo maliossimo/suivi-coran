@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.93.1] — 2026-12-06
+
+### Retiré
+
+- Mode récital : le bouton « Compare ma voix » (enregistrement du micro, courbe « Toi » et score de ressemblance) est retiré, car le résultat n'était pas fiable.
+
 ## [1.93.0] — 2026-12-06
 
 ### Ajouté
