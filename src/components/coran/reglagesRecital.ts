@@ -24,7 +24,7 @@ export interface ReglagesRecital {
 export const REGLAGES_RECITAL: ReglagesRecital = {
   phonetique: true,
   traduction: true,
-  courbe: false,
+  courbe: true,
   frise: true,
   motAMot: true,
   taille: 1,
@@ -45,9 +45,7 @@ function lire(compteId: string): ReglagesRecital {
     return {
       phonetique: b.phonetique !== false,
       traduction: b.traduction !== false,
-      // La courbe d'intonation n'est plus montrée par défaut : elle s'active dans les réglages (les réglages
-      // enregistrés avant la frise gardent donc la courbe éteinte).
-      courbe: b.frise === undefined ? false : b.courbe === true,
+      courbe: b.courbe !== false,
       frise: b.frise !== false,
       motAMot: b.motAMot !== false,
       taille: b.taille === 0 || b.taille === 2 ? b.taille : 1,

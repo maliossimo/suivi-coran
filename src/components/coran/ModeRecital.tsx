@@ -433,22 +433,15 @@ function VersetRecitalAffiche({
   // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt) : celles colorées
   // dans les données, puis celles qu'on lit dans le texte (tafkhîm, tarqîq, lâm, izhâr du mîm, qalqala précisée).
   const motFocus = mot ?? dernierTouche;
-  const regles = useMemo<RegleMot[]>(() => {
-    const rang = mots.findIndex((x) => x.n === motFocus);
-    const m = mots[rang];
-    if (!m) return [];
-    const cles = new Set<string>();
-    for (const seg of m.segments ?? []) {
-      if (typeof seg === "string") continue;
-      const f = familleTajwid(seg[0]);
-      if (f) cles.add(f);
-    }
-    const lues = reglesDuMot(m.texte, contexteDuMot(mots, rang), cles.has("qalqala"));
-    const colorees: RegleMot[] = FAMILLES_TAJWID.filter(
-      (f) => cles.has(f.cle) && !(f.cle === "qalqala" && lues.some((r) => r.cle === "qalqala")),
-    ).map((f) => ({ cle: f.cle, libelle: f.libelle, arabe: f.arabe, aide: f.aide }));
-    return [...colorees, ...lues];
-  }, [mots, motFocus]);
+  const rangDuFocus = mots.findIndex((x) => x.n === motFocus);
+  const regles = useMemo<RegleMot[]>(() => reglesDuRang(mots, rangDuFocus), [mots, rangDuFocus]);
+  // Les règles du verset entier : le bandeau tajwid est permanent, le mot récité y est mis en valeur.
+  const reglesVerset = useMemo<RegleMot[]>(() => {
+    const vues = new Map<string, RegleMot>();
+    for (let i = 0; i < mots.length; i++)
+      for (const r of reglesDuRang(mots, i)) if (!vues.has(r.cle)) vues.set(r.cle, r);
+    return [...vues.values()];
+  }, [mots]);
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
   const motActif = mot;
   const rangFocus = mots.findIndex((x) => x.n === motFocus);
@@ -502,23 +495,34 @@ function VersetRecitalAffiche({
     <>
       {avecTajwid ? (
         <div className="recital-tajwid-zone">
-          <div className="recital-tajwid" role="status" aria-live="polite">
+          <div
+            className="recital-tajwid"
+            data-dense={reglesVerset.length > 5 ? "oui" : undefined}
+            role="group"
+            aria-label="Règles de tajwid de ce verset"
+          >
             <span className="recital-tajwid-etiquette">Tajwid</span>
-            {regles.map((f) => (
-              <div key={f.libelle} className={`recital-regle tj-fond-${f.cle}`}>
-                <button
-                  type="button"
-                  className="recital-regle-nom"
-                  aria-expanded={regleOuverte === f.libelle}
-                  onClick={() => setRegleOuverte((o) => (o === f.libelle ? null : f.libelle))}
-                >
-                  {f.libelle}
-                </button>
-              </div>
+            {reglesVerset.map((f) => (
+              <button
+                type="button"
+                key={f.cle}
+                className={`recital-pastille recital-regle tj-fond-${f.cle}`}
+                data-actif={regles.some((r) => r.cle === f.cle) ? "oui" : undefined}
+                aria-expanded={regleOuverte === f.cle}
+                aria-label={f.libelle}
+                onClick={() => setRegleOuverte((o) => (o === f.cle ? null : f.cle))}
+              >
+                <i className="recital-pastille-point" aria-hidden="true" />
+                <span className="recital-pastille-nom">{NOM_COURT[f.cle] ?? f.libelle}</span>
+              </button>
             ))}
           </div>
-          {regles.find((f) => f.libelle === regleOuverte) ? (
-            <p className="recital-regle-info">{regles.find((f) => f.libelle === regleOuverte)!.aide}</p>
+          {reglesVerset.find((f) => f.cle === regleOuverte) ? (
+            <p className="recital-regle-info">
+              <b>{reglesVerset.find((f) => f.cle === regleOuverte)!.libelle}</b>
+              {" · "}
+              {reglesVerset.find((f) => f.cle === regleOuverte)!.aide}
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -639,6 +643,14 @@ function VersetRecitalAffiche({
           />
         ) : null}
 
+        {repetition === "verset" || repetition === "passage" ? (
+          <p className="recital-entrainement" role="status">
+            <Repeat size={14} aria-hidden="true" />
+            {repetition === "verset" ? "Verset en boucle" : "Passage en boucle"} · touche le bouton pour
+            arrêter
+          </p>
+        ) : null}
+
         {repetition === "choix" ? (
           <p className="recital-entrainement" role="status">
             <Repeat size={14} aria-hidden="true" />
@@ -728,19 +740,10 @@ function VersetRecitalAffiche({
           }
         >
           {repetition === "verset" ? (
-            <Repeat1 size={18} aria-hidden="true" />
+            <Repeat1 size={20} aria-hidden="true" />
           ) : (
-            <Repeat size={18} aria-hidden="true" />
+            <Repeat size={20} aria-hidden="true" />
           )}
-          <small>
-            {repetition === "non"
-              ? "Répéter"
-              : repetition === "verset"
-                ? "Verset"
-                : repetition === "choix"
-                  ? "Choisis…"
-                  : "Passage"}
-          </small>
         </button>
         <button type="button" onClick={onPrecedent} aria-label="Verset précédent">
           <SkipBack size={26} aria-hidden="true" />
@@ -763,8 +766,7 @@ function VersetRecitalAffiche({
           onClick={onVitesse}
           aria-label={`Vitesse d’écoute ${libelleVitesse(vitesse)}. Changer`}
         >
-          <b>{libelleVitesse(vitesse)}</b>
-          <small>Vitesse</small>
+          {libelleVitesse(vitesse)}
         </button>
       </div>
 
@@ -782,6 +784,47 @@ function VersetRecitalAffiche({
     </>
   );
 }
+
+/** Règles de tajwid du mot de rang `rang` : celles colorées dans les données, puis celles qu'on lit dans le texte. */
+function reglesDuRang(
+  mots: readonly { texte: string; segments: SegmentTajwid[] | null }[],
+  rang: number,
+): RegleMot[] {
+  const m = mots[rang];
+  if (!m) return [];
+  const cles = new Set<string>();
+  for (const seg of m.segments ?? []) {
+    if (typeof seg === "string") continue;
+    const f = familleTajwid(seg[0]);
+    if (f) cles.add(f);
+  }
+  const lues = reglesDuMot(m.texte, contexteDuMot(mots, rang), cles.has("qalqala"));
+  const colorees: RegleMot[] = FAMILLES_TAJWID.filter(
+    (f) => cles.has(f.cle) && !(f.cle === "qalqala" && lues.some((r) => r.cle === "qalqala")),
+  ).map((f) => ({ cle: f.cle, libelle: f.libelle, arabe: f.arabe, aide: f.aide }));
+  return [...colorees, ...lues];
+}
+
+/** Noms courts des règles pour le bandeau d'une seule ligne. */
+const NOM_COURT: Record<string, string> = {
+  "madd-2": "Madd 2",
+  "madd-246": "Madd 2-4-6",
+  "madd-45": "Madd 4-5",
+  "madd-6": "Madd 6",
+  ghunna: "Ghunna",
+  ikhfa: "Ikhfâ’",
+  idgham: "Idghâm",
+  "idgham-sans": "Idghâm sans ghunna",
+  iqlab: "Iqlâb",
+  izhar: "Izhâr",
+  qalqala: "Qalqala",
+  muette: "Non prononcée",
+  tafkhim: "Tafkhîm",
+  tarqiq: "Tarqîq",
+  "lam-lunaire": "Lâm lunaire",
+  "lam-solaire": "Lâm solaire",
+  "izhar-mim": "Izhâr du mîm",
+};
 
 /** Un verset court s'affiche en plus grand pour remplir l'écran ; un long garde la taille normale. */
 function echelleDuVerset(nbMots: number): number {

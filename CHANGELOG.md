@@ -9,6 +9,18 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.95.2] — 2026-12-06
+
+### Modifié
+
+- Mode récital : le bandeau tajwid est permanent et tient sur une seule ligne, avec une petite pastille de couleur par règle du verset (le nom reste visible pour les règles du mot récité quand il y en a beaucoup) ; toucher une pastille explique la règle.
+- Mode récital : les boutons répéter et vitesse sont ronds comme les autres commandes ; un message indique quand le verset ou un passage est en boucle.
+- Mode récital : la courbe d'intonation est de nouveau affichée par défaut, avec la frise.
+
+### Corrigé
+
+- Mode récital : d'anciens sens de mots en anglais, gardés en mémoire par le téléphone, ne sont plus relus (adresse versionnée).
+
 ## [1.95.1] — 2026-12-06
 
 ### Corrigé
