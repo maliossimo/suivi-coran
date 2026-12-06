@@ -734,18 +734,16 @@ interface Trace {
 /** Une suite de points reliée par des courbes douces (le trait passe par le milieu de chaque côté). */
 function lisse(p: readonly [number, number][]): string {
   const f = (v: number) => v.toFixed(1);
-  if (p.length === 2) return `L${f(p[1]![0])} ${f(p[1]![1])} `;
+  // Spline de Catmull-Rom en courbes de Bézier : le trait passe par les points sans angle ni à-coup.
   let d = "";
-  const milieu = (i: number): [number, number] => [
-    (p[i]![0] + p[i + 1]![0]) / 2,
-    (p[i]![1] + p[i + 1]![1]) / 2,
-  ];
-  d += `L${f(milieu(0)[0])} ${f(milieu(0)[1])} `;
-  for (let k = 1; k < p.length - 1; k++) {
-    const m = milieu(k);
-    d += `Q${f(p[k]![0])} ${f(p[k]![1])} ${f(m[0])} ${f(m[1])} `;
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[i - 1] ?? p[i]!;
+    const p1 = p[i]!;
+    const p2 = p[i + 1]!;
+    const p3 = p[i + 2] ?? p2;
+    d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])} `;
   }
-  return d + `L${f(p[p.length - 1]![0])} ${f(p[p.length - 1]![1])} `;
+  return d;
 }
 
 /** Le trait (et l'aire dessous) d'une mélodie ; un silence de plus de 8 mesures (0,2 s) coupe le trait. */
@@ -864,17 +862,47 @@ function CourbeMelodie({
     return resultat;
   }, [forme, reperes, mots]);
 
-  // Le point suit l'audio image par image (sans repasser par React).
+  // Le point suit l'audio image par image (sans repasser par React). L'horloge de l'audio avance par à-coups :
+  // entre deux mesures, on prolonge le temps avec l'horloge de l'écran, et le point glisse vers sa hauteur.
   useEffect(() => {
     if (!forme || !melodie) return;
     let image = 0;
     let dernierY = forme.y(0);
+    let tAudio = audio.current?.currentTime ?? 0;
+    let tHorloge = performance.now();
+    const tonA = (t: number): number | null => {
+      const k = t / melodie.pas;
+      const i = Math.floor(k);
+      const a = melodie.tons[i];
+      const b = melodie.tons[i + 1];
+      if (a != null && b != null) return a + (b - a) * (k - i);
+      for (let d = 0; d <= 4; d++) {
+        const ton = melodie.tons[Math.round(k) - d] ?? melodie.tons[Math.round(k) + d];
+        if (ton != null) return ton;
+      }
+      return null;
+    };
     const placer = () => {
-      const t = audio.current?.currentTime ?? 0;
-      const i = Math.round(t / melodie.pas);
-      let ton: number | null = null;
-      for (let k = 0; k <= 4 && ton === null; k++) ton = melodie.tons[i - k] ?? melodie.tons[i + k] ?? null;
-      if (ton !== null) dernierY = forme.y(ton);
+      const lecteur = audio.current;
+      const maintenant = performance.now();
+      let t = lecteur?.currentTime ?? 0;
+      const enCours = joue && !!lecteur && !lecteur.paused;
+      if (enCours && lecteur) {
+        if (t !== tAudio) {
+          tAudio = t;
+          tHorloge = maintenant;
+        } else {
+          t = tAudio + Math.min(0.25, ((maintenant - tHorloge) / 1000) * lecteur.playbackRate);
+        }
+      } else {
+        tAudio = t;
+        tHorloge = maintenant;
+      }
+      const ton = tonA(t);
+      if (ton !== null) {
+        const cible = forme.y(ton);
+        dernierY = enCours ? dernierY + (cible - dernierY) * 0.35 : cible;
+      }
       const px = forme.x(Math.min(t, forme.duree));
       curseur.current?.setAttribute("x1", String(px));
       curseur.current?.setAttribute("x2", String(px));
@@ -934,6 +962,25 @@ function CourbeMelodie({
             <stop offset="0" stopColor="#e2be6e" stopOpacity="0.32" />
             <stop offset="1" stopColor="#e2be6e" stopOpacity="0" />
           </linearGradient>
+          <linearGradient
+            id={`rc-trait-${identifiant}`}
+            gradientUnits="userSpaceOnUse"
+            x1={MARGE.gauche}
+            x2={LARGEUR - MARGE.droite}
+            y1="0"
+            y2="0"
+          >
+            <stop offset="0" stopColor="#e2be6e" />
+            <stop offset="0.55" stopColor="#f6dc94" />
+            <stop offset="1" stopColor="#fff1c2" />
+          </linearGradient>
+          <filter id={`rc-lueur-${identifiant}`} x="-5%" y="-30%" width="110%" height="160%">
+            <feGaussianBlur stdDeviation="2.6" result="flou" />
+            <feMerge>
+              <feMergeNode in="flou" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
           <clipPath id={`rc-fait-${identifiant}`}>
             <rect ref={rogne} x={MARGE.gauche} y="0" width="0" height={HAUTEUR} />
           </clipPath>
@@ -952,9 +999,26 @@ function CourbeMelodie({
             rx="3"
           />
         ))}
-        <path className="recital-aire" d={forme.aire} fill={`url(#rc-aire-${identifiant})`} />
-        <path className="recital-trace recital-trace-avenir" d={forme.chemin} />
-        <path className="recital-trace" d={forme.chemin} clipPath={`url(#rc-fait-${identifiant})`} />
+        <path
+          key={`aire-${forme.aire.length}`}
+          className="recital-aire"
+          d={forme.aire}
+          fill={`url(#rc-aire-${identifiant})`}
+        />
+        <path
+          key={`avenir-${forme.chemin.length}`}
+          className="recital-trace recital-trace-avenir"
+          d={forme.chemin}
+          pathLength={1}
+        />
+        <g filter={`url(#rc-lueur-${identifiant})`}>
+          <path
+            className="recital-trace recital-trace-fait"
+            d={forme.chemin}
+            stroke={`url(#rc-trait-${identifiant})`}
+            clipPath={`url(#rc-fait-${identifiant})`}
+          />
+        </g>
         {forme.voix ? <path className="recital-trace recital-trace-voix" d={forme.voix.chemin} /> : null}
         <line className="recital-curseur" ref={curseur} y1={MARGE.haut} y2={HAUTEUR - MARGE.bas} />
         <circle className="recital-halo" ref={halo} r="9" />

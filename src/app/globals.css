@@ -19827,3 +19827,65 @@ button.recital-mot[data-revoir="oui"]::after {
   font-size: 0.85rem;
   opacity: 0.75;
 }
+
+/* ---------- 1.89.0 : la courbe de mélodie, plus belle et plus fluide ---------- */
+.recital-courbe {
+  border-color: rgba(226, 190, 110, 0.28);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(226, 190, 110, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 28px rgba(0, 0, 0, 0.28);
+}
+.recital-trace {
+  stroke-width: 2.6;
+}
+.recital-trace-avenir {
+  stroke: rgba(226, 190, 110, 0.3);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: recital-dessin 1.1s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+.recital-aire {
+  animation: recital-apparait 1.1s ease-out both;
+}
+.recital-halo {
+  animation: recital-pouls 1.6s ease-in-out infinite;
+}
+.recital-point {
+  stroke: #fff6d6;
+  stroke-width: 1.2;
+}
+@keyframes recital-dessin {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes recital-apparait {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes recital-pouls {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recital-trace-avenir,
+  .recital-aire,
+  .recital-halo {
+    animation: none;
+  }
+}
