@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.98.0] — 2026-12-06
+
+### Modifié
+
+- Mode récital : finition visuelle (frise et courbe en verre doré, mot récité qui se soulève et respire, curseur lumineux, pastilles de règles avec halo, boutons qui répondent au toucher) ; les animations s'arrêtent si le téléphone demande moins de mouvement.
+
 ## [1.97.0] — 2026-12-06
 
 ### Modifié
