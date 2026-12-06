@@ -10,7 +10,7 @@ import { useExplication, useTraduction } from "./traduction";
 export interface MotDeFiche {
   texte: string;
   phonetique: string;
-  /** Sens français du mot (Quran.com) ; null s'il n'est pas disponible. */
+  /** Sens français du mot (Dr Usama Nonnenmacher, CoranMot) ; null s'il n'est pas disponible. */
   sens: string | null;
   regles: RegleMot[];
   madd: MaddMot | null;

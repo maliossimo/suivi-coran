@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { profilConnecte } from "@/repositories/profils";
 import { chargerMotsAMots } from "@/services/motsAMots";
 
-/** Traduction française mot à mot d'un verset (Quran.com), pour le mode récital. */
+/** Traduction française mot à mot d'un verset (Dr Usama Nonnenmacher), pour le mode récital. */
 export async function GET(requete: NextRequest) {
   const q = requete.nextUrl.searchParams;
   try {

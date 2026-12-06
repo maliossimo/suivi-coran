@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** Sens français de chaque mot d'un verset (Quran.com), dans l'ordre des mots. */
+/** Sens français de chaque mot d'un verset (Dr Usama Nonnenmacher, CoranMot), dans l'ordre des mots. */
 export interface MotsAMotsAffiches {
   mots: string[];
   source: { nom: string; lien: string };
@@ -14,7 +14,7 @@ function charger(lecture: string, sourate: number, verset: number): Promise<Mots
   const cle = `${lecture}-${sourate}-${verset}`;
   let p = chargees.get(cle);
   if (!p) {
-    p = fetch(`/api/coran/mots?v=2&lecture=${lecture}&sourate=${sourate}&verset=${verset}`, {
+    p = fetch(`/api/coran/mots?v=3&lecture=${lecture}&sourate=${sourate}&verset=${verset}`, {
       credentials: "same-origin",
     })
       .then(async (r) => (r.ok ? ((await r.json()) as MotsAMotsAffiches) : null))
