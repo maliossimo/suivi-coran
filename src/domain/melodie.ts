@@ -155,9 +155,8 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
   });
   const tons = lissee.map((v, i) => {
     if (v === null) return null;
-    const voisins = [lissee[i - 1], v, lissee[i + 1]].filter(
-      (w): w is number => w !== null && w !== undefined,
-    );
+    const autour = [lissee[i - 1], v, lissee[i + 1]];
+    const voisins = autour.filter((w): w is number => w != null);
     const moyenne = voisins.reduce((a, b) => a + b, 0) / voisins.length;
     return Math.round((moyenne / 2) * 100) / 100; // 1 ton = 2 demi-tons
   });
