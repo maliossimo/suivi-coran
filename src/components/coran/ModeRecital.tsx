@@ -215,8 +215,9 @@ function VersetRecitalAffiche({
   const [info, setInfo] = useState<string | null>(null);
   const [carte, setCarte] = useState<"repos" | "creation">("repos");
   /** Mots marqués pendant cette visite (en plus de ceux déjà à revoir). */
-  /** Règles dont l'explication est ouverte (d'un toucher sur leur nom). */
-  const [explique, setExplique] = useState<ReadonlySet<string>>(new Set());
+  /** Règle dont l'explication est affichée (d'un toucher sur sa pastille). */
+  const [regleOuverte, setRegleOuverte] = useState<string | null>(null);
+  const motsRef = useRef<HTMLDivElement>(null);
   const [marques, setMarques] = useState<ReadonlySet<number>>(new Set());
   /** Dernier mot touché : sa règle de tajwid reste affichée quand la lecture est à l'arrêt. */
   const [dernierTouche, setDernierTouche] = useState<number | null>(null);
@@ -347,11 +348,45 @@ function VersetRecitalAffiche({
     return [...colorees, ...lues];
   }, [mots, motFocus]);
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
+  const motActif = mot;
+
+  // Un très long verset défile dans sa zone : le mot récité y reste en vue, le reste de l'écran ne bouge pas.
+  useEffect(() => {
+    const zone = motsRef.current;
+    const el = zone?.querySelector<HTMLElement>('[data-etat="actif"]');
+    if (!zone || !el) return;
+    const hors =
+      el.offsetTop < zone.scrollTop || el.offsetTop + el.offsetHeight > zone.scrollTop + zone.clientHeight;
+    if (hors)
+      zone.scrollTo({ top: el.offsetTop - zone.clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
+  }, [motActif]);
 
   return (
     <>
+      {avecTajwid ? (
+        <div className="recital-tajwid-zone">
+          <div className="recital-tajwid" role="status" aria-live="polite">
+            <span className="recital-tajwid-etiquette">Tajwid</span>
+            {regles.map((f) => (
+              <div key={f.libelle} className={`recital-regle tj-fond-${f.cle}`}>
+                <button
+                  type="button"
+                  className="recital-regle-nom"
+                  aria-expanded={regleOuverte === f.libelle}
+                  onClick={() => setRegleOuverte((o) => (o === f.libelle ? null : f.libelle))}
+                >
+                  {f.libelle}
+                </button>
+              </div>
+            ))}
+          </div>
+          {regles.find((f) => f.libelle === regleOuverte) ? (
+            <p className="recital-regle-info">{regles.find((f) => f.libelle === regleOuverte)!.aide}</p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="recital-corps">
-        <div className="recital-mots" lang="ar" dir="rtl">
+        <div className="recital-mots" lang="ar" dir="rtl" ref={motsRef}>
           {mots.map((m, rang) => {
             const e = etat(m.n);
             const vu = touches.has(m.n) || e === "actif" || e === "dit";
@@ -414,37 +449,6 @@ function VersetRecitalAffiche({
             comparaison={comparaison}
             onEffacer={voix.effacer}
           />
-        ) : null}
-
-        {avecTajwid ? (
-          <div className="recital-regles" role="status" aria-live="polite">
-            {regles.map((f) => {
-              const ouverte = reglages.explications || explique.has(f.libelle);
-              return (
-                <div
-                  key={f.libelle}
-                  className={`recital-regle tj-fond-${f.cle}`}
-                  data-ouverte={ouverte ? "oui" : undefined}
-                >
-                  <button
-                    type="button"
-                    className="recital-regle-nom"
-                    aria-expanded={ouverte}
-                    onClick={() =>
-                      setExplique((e) => {
-                        const n = new Set(e);
-                        if (!n.delete(f.libelle)) n.add(f.libelle);
-                        return n;
-                      })
-                    }
-                  >
-                    {f.libelle}
-                  </button>
-                  {ouverte ? <span className="recital-regle-aide">{f.aide}</span> : null}
-                </div>
-              );
-            })}
-          </div>
         ) : null}
 
         {entrainement !== "normal" ? (
@@ -647,9 +651,6 @@ function PanneauRecital({
         {interrupteur("traduction", "Traduction française")}
         {interrupteur("courbe", "Courbe de la mélodie")}
         {interrupteur("tajwid", "Couleurs et règles du tajwid")}
-        {reglages.tajwid
-          ? interrupteur("explications", "Expliquer chaque règle (sinon : toucher son nom)")
-          : null}
         {reglages.tajwid ? (
           <details className="recital-legende-tajwid">
             <summary>Légende des règles</summary>
@@ -730,7 +731,7 @@ function PanneauRecital({
 }
 
 const LARGEUR = 320;
-const HAUTEUR = 212;
+const HAUTEUR = 172;
 const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 46 };
 /** Lignes (hauteur en pixels du dessin) des noms sous la courbe : ils se répartissent pour ne pas se chevaucher. */
 const LIGNES_NOMS = [HAUTEUR - 31, HAUTEUR - 20, HAUTEUR - 9];
