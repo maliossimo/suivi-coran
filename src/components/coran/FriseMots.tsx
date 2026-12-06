@@ -2,19 +2,41 @@
 
 import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
 import type { RepereMot } from "@/domain/coran";
-import { avancementDuMot, construireFrise, positionSurFrise, type MaddMot } from "@/domain/frise";
+import { avancementDuMot, construireFrise, positionSurFrise } from "@/domain/frise";
 import type { SigneArret } from "@/domain/signesArret";
 
 export interface MotDeFrise {
   n: number;
   phonetique: string;
-  madd: MaddMot | null;
+  /** Toutes les règles de tajwid du mot (madd, idghâm, ikhfâ’, ghunna…), une pastille chacune. */
+  regles: readonly { cle: string; libelle: string }[];
   arret: SigneArret | null;
 }
 
+/** Repère de deux ou trois signes pour chaque règle : la pastille reste petite, le nom entier est dans le bandeau. */
+const ABREGE: Record<string, string> = {
+  "madd-2": "2",
+  "madd-246": "2-6",
+  "madd-45": "4-5",
+  "madd-6": "6",
+  ghunna: "Gh",
+  ikhfa: "Ikh",
+  idgham: "Idg",
+  "idgham-sans": "Idg",
+  iqlab: "Iql",
+  izhar: "Izh",
+  "izhar-mim": "Izh",
+  qalqala: "Qal",
+  muette: "∅",
+  tafkhim: "Tfk",
+  tarqiq: "Trq",
+  "lam-lunaire": "Lâ",
+  "lam-solaire": "Lâ",
+};
+
 /**
  * La frise du verset : un bloc par mot, aussi large que le mot dure dans la récitation ; les silences restent visibles.
- * Le mot récité se remplit en même temps qu'il est dit. Au-dessus : les signes d'arrêt ; en dessous : la durée des madd.
+ * Le mot récité se remplit en même temps qu'il est dit. Au-dessus : les signes d'arrêt ; en dessous : une pastille par règle de tajwid du mot.
  * Elle suit les repères des mots (les mêmes que le surlignage), donc elle tombe juste.
  */
 export function FriseMots({
@@ -112,14 +134,19 @@ export function FriseMots({
                   {m?.phonetique}
                 </span>
               </button>
-              {m?.madd ? (
-                <span
-                  className="recital-bloc-madd"
-                  data-madd={m.madd.cle}
-                  role="img"
-                  aria-label={`Madd : ${m.madd.temps}`}
-                >
-                  {m.madd.court}
+              {m && m.regles.length > 0 ? (
+                <span className="recital-bloc-regles">
+                  {m.regles.map((r) => (
+                    <span
+                      key={r.cle}
+                      className="recital-bloc-regle"
+                      style={{ "--c": `var(--tj-${r.cle}, var(--tj-lam-lunaire))` } as CSSProperties}
+                      role="img"
+                      aria-label={r.libelle}
+                    >
+                      {ABREGE[r.cle] ?? r.libelle.slice(0, 3)}
+                    </span>
+                  ))}
                 </span>
               ) : null}
             </div>

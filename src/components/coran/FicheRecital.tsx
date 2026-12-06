@@ -10,8 +10,6 @@ import { useExplication, useTraduction } from "./traduction";
 export interface MotDeFiche {
   texte: string;
   phonetique: string;
-  /** Sens français du mot (Dr Usama Nonnenmacher, CoranMot) ; null s'il n'est pas disponible. */
-  sens: string | null;
   regles: RegleMot[];
   madd: MaddMot | null;
   arret: SigneArret | null;
@@ -20,7 +18,7 @@ export interface MotDeFiche {
 const sansNotes = (t: string) => t.replace(/\s*\[\d+\]/g, "").trim();
 
 /**
- * « Comprendre » : une feuille avec deux onglets. « Ce mot » : son sens, sa prononciation, les règles qui s'y appliquent,
+ * « Comprendre » : une feuille avec deux onglets. « Ce mot » : sa prononciation, les règles qui s'y appliquent,
  * la durée de son madd et le signe d'arrêt. « Contexte » : le verset d'avant, celui d'après et l'explication du verset.
  */
 export function FicheRecital({
@@ -29,7 +27,6 @@ export function FicheRecital({
   n,
   nomLatin,
   mot,
-  sourceMots,
   onFermer,
 }: {
   lecture: "hafs" | "warsh";
@@ -37,7 +34,6 @@ export function FicheRecital({
   n: number;
   nomLatin: string;
   mot: MotDeFiche | null;
-  sourceMots: { nom: string; lien: string } | null;
   onFermer: () => void;
 }) {
   const [onglet, setOnglet] = useState<"mot" | "contexte">("mot");
@@ -71,23 +67,13 @@ export function FicheRecital({
             Contexte
           </button>
         </div>
-        {onglet === "mot" ? (
-          <CeMot mot={mot} sourceMots={sourceMots} />
-        ) : (
-          <Contexte lecture={lecture} sourate={sourate} n={n} />
-        )}
+        {onglet === "mot" ? <CeMot mot={mot} /> : <Contexte lecture={lecture} sourate={sourate} n={n} />}
       </section>
     </div>
   );
 }
 
-function CeMot({
-  mot,
-  sourceMots,
-}: {
-  mot: MotDeFiche | null;
-  sourceMots: { nom: string; lien: string } | null;
-}) {
+function CeMot({ mot }: { mot: MotDeFiche | null }) {
   if (!mot) {
     return <p className="recital-fiche-vide">Touche un mot du verset, puis rouvre cette fiche.</p>;
   }
@@ -97,12 +83,6 @@ function CeMot({
         {mot.texte}
       </p>
       {mot.phonetique ? <p className="recital-fiche-phonetique">{mot.phonetique}</p> : null}
-      {mot.sens ? (
-        <p className="recital-fiche-sens">
-          <span>Sens</span>
-          {mot.sens}
-        </p>
-      ) : null}
       {mot.madd ? (
         <p className="recital-fiche-ligne">
           <span>Durée</span>Madd : {mot.madd.temps}
@@ -127,14 +107,6 @@ function CeMot({
             </li>
           ))}
         </ul>
-      ) : null}
-      {sourceMots && mot.sens ? (
-        <small className="recital-fiche-source">
-          Sens des mots :{" "}
-          <a href={sourceMots.lien} target="_blank" rel="noopener noreferrer">
-            {sourceMots.nom}
-          </a>
-        </small>
       ) : null}
     </div>
   );

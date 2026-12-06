@@ -10,7 +10,6 @@ export interface ReglagesRecital {
   /** Frise des mots : durée de chaque mot, madd et signes d'arrêt. */
   frise: boolean;
   /** Sens français de chaque mot, sous sa phonétique. */
-  motAMot: boolean;
   /** Taille de l'arabe : 0 petit, 1 moyen, 2 grand. */
   taille: 0 | 1 | 2;
   /** Couleurs du tajwid sur les mots, et nom de la règle du mot récité. */
@@ -26,7 +25,6 @@ export const REGLAGES_RECITAL: ReglagesRecital = {
   traduction: true,
   courbe: true,
   frise: true,
-  motAMot: true,
   taille: 1,
   tajwid: true,
   explications: false,
@@ -47,7 +45,6 @@ function lire(compteId: string): ReglagesRecital {
       traduction: b.traduction !== false,
       courbe: b.courbe !== false,
       frise: b.frise !== false,
-      motAMot: b.motAMot !== false,
       taille: b.taille === 0 || b.taille === 2 ? b.taille : 1,
       tajwid: b.tajwid !== false,
       explications: b.explications === true,
