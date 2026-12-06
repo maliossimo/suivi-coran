@@ -1,19 +1,6 @@
 "use client";
 
-import {
-  EyeOff,
-  Music,
-  Pause,
-  Play,
-  Repeat1,
-  RotateCcw,
-  Settings2,
-  Share2,
-  SkipBack,
-  SkipForward,
-  Square,
-  X,
-} from "lucide-react";
+import { EyeOff, Pause, Play, Repeat1, Settings2, Share2, SkipBack, SkipForward, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -38,7 +25,6 @@ import { squeletteMot } from "@/domain/essais";
 import type { Melodie } from "@/domain/melodie";
 import { phonetiqueMot } from "@/domain/phonetique";
 import { lettresLourdes, reglesDuMot, type ContexteMot, type RegleMot } from "@/domain/reglesMot";
-import { commentaireRessemblance, ressemblance, type Ressemblance } from "@/domain/ressemblance";
 import {
   arabeCache,
   ENTRAINEMENTS,
@@ -47,7 +33,6 @@ import {
   type Entrainement,
 } from "@/domain/recital";
 import { carteVerset, partagerCarte } from "./carteVerset";
-import { microPossible, useMaVoix } from "./maVoix";
 import type { EtatMelodie } from "./melodie";
 import { useReglagesRecital, type ReglagesRecital } from "./reglagesRecital";
 import { useTraduction } from "./traduction";
@@ -95,7 +80,7 @@ interface Props {
 
 /**
  * Mode récital : un écran sombre pour suivre la récitation, le mot dit en doré, sa phonétique dessous,
- * la traduction du verset et la courbe de la mélodie de la voix (avec, si on le veut, celle de sa propre voix).
+ * la traduction du verset et la courbe de la mélodie de la voix.
  */
 export function ModeRecital(props: Props) {
   const { verset, lecture, compteId } = props;
@@ -228,7 +213,6 @@ function VersetRecitalAffiche({
     verset?.sourate ?? null,
     verset && verset.n > 0 ? verset.n : null,
   );
-  const voix = useMaVoix();
   const [entrainement, setEntrainement] = useState<Entrainement>("normal");
   const [touches, setTouches] = useState<ReadonlySet<number>>(new Set());
   const [info, setInfo] = useState<string | null>(null);
@@ -295,22 +279,11 @@ function VersetRecitalAffiche({
     if (etaitLongue || balayage.current?.deplace) return;
     setTouches((t) => new Set(t).add(n));
     setDernierTouche(n);
-    if (voix.etat === "enregistre") voix.arreter();
     onMot(n);
   };
 
   const jouerOuPause = () => {
-    if (voix.etat === "enregistre") voix.arreter();
     onBasculer();
-  };
-
-  const basculerVoix = () => {
-    if (voix.etat === "enregistre") {
-      voix.arreter();
-      return;
-    }
-    if (joue) onBasculer(); // le micro n'écoute pas la récitation : on la met en pause
-    void voix.demarrer();
   };
 
   const partager = async () => {
@@ -341,13 +314,8 @@ function VersetRecitalAffiche({
     const i = ENTRAINEMENTS.indexOf(entrainement);
     setEntrainement(ENTRAINEMENTS[(i + 1) % ENTRAINEMENTS.length]!);
   };
-  const afficherCourbe = reglages.courbe || voix.etat !== "repos" || voix.melodie !== null;
+  const afficherCourbe = reglages.courbe;
   const etiquettes = reglages.phonetique ? mots : mots.map((m) => ({ ...m, phonetique: "" }));
-  const comparaison = useMemo(
-    () =>
-      melodie && voix.melodie && voix.etat !== "enregistre" ? ressemblance(melodie, voix.melodie) : null,
-    [melodie, voix.melodie, voix.etat],
-  );
 
   // Règles de tajwid du mot récité (ou du dernier mot touché quand la lecture est à l'arrêt) : celles colorées
   // dans les données, puis celles qu'on lit dans le texte (tafkhîm, tarqîq, lâm, izhâr du mîm, qalqala précisée).
@@ -514,10 +482,6 @@ function VersetRecitalAffiche({
             mots={etiquettes}
             audio={audio}
             joue={joue}
-            voix={voix.melodie}
-            enregistre={voix.etat === "enregistre"}
-            comparaison={comparaison}
-            onEffacer={voix.effacer}
           />
         ) : null}
 
@@ -546,43 +510,13 @@ function VersetRecitalAffiche({
           </p>
         ) : null}
 
-        {voix.erreur ? (
-          <p className="recital-courbe-vide" role="alert">
-            {voix.erreur}
-          </p>
-        ) : voix.etat === "enregistre" ? (
-          <p className="recital-courbe-vide" role="status">
-            Je t’écoute : récite maintenant (la récitation est en pause).
-          </p>
-        ) : voix.melodie ? (
-          <p className="recital-courbe-vide" role="status">
-            Lance la récitation pour voir où ta mélodie s’en écarte.
-          </p>
-        ) : info ? (
+        {info ? (
           <p className="recital-courbe-vide" role="status">
             {info}
           </p>
         ) : null}
 
         <div className="recital-outils">
-          {microPossible() && melodie ? (
-            <>
-              <button
-                type="button"
-                className={voix.etat === "enregistre" ? "recital-outil enregistre" : "recital-outil"}
-                onClick={basculerVoix}
-                disabled={voix.etat === "autorisation"}
-                aria-pressed={voix.etat === "enregistre"}
-              >
-                {voix.etat === "enregistre" ? (
-                  <Square size={16} aria-hidden="true" />
-                ) : (
-                  <Music size={16} aria-hidden="true" />
-                )}
-                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire" : "Compare ma voix"}
-              </button>
-            </>
-          ) : null}
           <button
             type="button"
             className={entrainement === "normal" ? "recital-outil" : "recital-outil actif"}
@@ -942,10 +876,6 @@ function CourbeMelodie({
   mots,
   audio,
   joue,
-  voix,
-  enregistre,
-  comparaison,
-  onEffacer,
 }: {
   melodie: Melodie | null;
   etat: EtatMelodie;
@@ -954,12 +884,6 @@ function CourbeMelodie({
   mots: { n: number; phonetique: string }[];
   audio: RefObject<HTMLAudioElement | null>;
   joue: boolean;
-  /** La courbe de la voix de l'élève, si elle l'a enregistrée. */
-  voix: Melodie | null;
-  enregistre: boolean;
-  /** Ressemblance avec la récitation, une fois la prise terminée. */
-  comparaison: Ressemblance | null;
-  onEffacer: () => void;
 }) {
   const curseur = useRef<SVGLineElement>(null);
   const point = useRef<SVGCircleElement>(null);
@@ -973,8 +897,7 @@ function CourbeMelodie({
     const valeurs = melodie.tons.filter((t): t is number => t !== null);
     if (valeurs.length < 4) return null;
     const duree = melodie.tons.length * melodie.pas;
-    const deVoix = (voix?.tons ?? []).filter((t, i): t is number => t !== null && i * voix!.pas <= duree);
-    const tous = [...valeurs, ...deVoix];
+    const tous = valeurs;
     const bas = Math.min(-0.6, Math.min(...tous) - 0.2);
     const haut = Math.max(4.2, Math.max(...tous) + 0.4);
     const x = (t: number) => MARGE.gauche + (t / duree) * (LARGEUR - MARGE.gauche - MARGE.droite);
@@ -992,9 +915,8 @@ function CourbeMelodie({
       y,
       lignes,
       ...tracer(melodie, duree, x, y, fond),
-      voix: voix && deVoix.length > 3 ? tracer(voix, duree, x, y, fond) : null,
     };
-  }, [melodie, voix]);
+  }, [melodie]);
 
   // Noms sous la courbe : la phonétique de chaque mot, à l'instant où il commence, répartie sur trois lignes
   // pour que tous les mots s'affichent sans se chevaucher.
@@ -1185,20 +1107,6 @@ function CourbeMelodie({
             <rect ref={rogne} x={MARGE.gauche} y="0" width="0" height={HAUTEUR} />
           </clipPath>
         </defs>
-        {comparaison?.ecarts.map((e) => (
-          <rect
-            key={e.debut}
-            className="recital-ecart"
-            x={forme.x(Math.min(e.debut, forme.duree))}
-            y={MARGE.haut}
-            width={Math.max(
-              3,
-              forme.x(Math.min(e.fin, forme.duree)) - forme.x(Math.min(e.debut, forme.duree)),
-            )}
-            height={HAUTEUR - MARGE.haut - MARGE.bas}
-            rx="3"
-          />
-        ))}
         <path
           key={`aire-${forme.aire.length}`}
           className="recital-aire"
@@ -1219,7 +1127,6 @@ function CourbeMelodie({
             clipPath={`url(#rc-fait-${identifiant})`}
           />
         </g>
-        {forme.voix ? <path className="recital-trace recital-trace-voix" d={forme.voix.chemin} /> : null}
         {reperes?.map((r) => (
           <line
             key={r.mot}
@@ -1248,32 +1155,6 @@ function CourbeMelodie({
           Durée <b>{forme.duree.toFixed(1).replace(".", ",")} s</b>
         </span>
       </p>
-      {voix || enregistre ? (
-        <figcaption className="recital-legende">
-          <span className="recital-legende-or">Récitateur</span>
-          <span className="recital-legende-voix">Toi{enregistre ? " (en cours…)" : ""}</span>
-          {voix && !enregistre ? (
-            <button
-              type="button"
-              className="recital-effacer"
-              onClick={onEffacer}
-              aria-label="Effacer ma courbe"
-            >
-              <RotateCcw size={13} aria-hidden="true" /> Effacer
-            </button>
-          ) : null}
-          {comparaison ? (
-            <p className="recital-score">
-              <strong>{comparaison.score} %</strong>
-              <span>
-                {commentaireRessemblance(comparaison.score)}
-                {comparaison.ecarts.length ? " · passages à retravailler en rouge" : ""}
-              </span>
-            </p>
-          ) : null}
-          <small>Chaque voix est mesurée à partir de sa propre note de base ; le score est indicatif.</small>
-        </figcaption>
-      ) : null}
     </figure>
   );
 }
