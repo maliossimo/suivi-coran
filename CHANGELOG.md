@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.93.3] — 2026-12-06
+
+### Corrigé
+
+- Mode récital : la courbe est recadrée sur la récitation (plus de grands vides avant le premier mot et après le dernier) ; le ruban sous la courbe est retiré (il formait des blocs sombres sous les passages plats). Toucher la courbe suit le même cadrage.
+
 ## [1.93.2] — 2026-12-06
 
 ### Corrigé
