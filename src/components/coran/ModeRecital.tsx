@@ -683,6 +683,15 @@ function VersetRecitalAffiche({
           </p>
         ) : null}
 
+        {reglages.motAMot && motsAMots ? (
+          <p className="recital-source-mots">
+            Sens des mots :{" "}
+            <a href={motsAMots.source.lien} target="_blank" rel="noopener noreferrer">
+              {motsAMots.source.nom}
+            </a>
+          </p>
+        ) : null}
+
         {info ? (
           <p className="recital-courbe-vide" role="status">
             {info}
