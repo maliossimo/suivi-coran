@@ -1,6 +1,18 @@
 "use client";
 
-import { EyeOff, Pause, Play, Repeat1, Settings2, Share2, SkipBack, SkipForward, X } from "lucide-react";
+import {
+  BookOpen,
+  EyeOff,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Settings2,
+  Share2,
+  SkipBack,
+  SkipForward,
+  X,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -9,7 +21,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -22,6 +33,7 @@ import {
   type SegmentTajwid,
 } from "@/domain/coran";
 import { squeletteMot } from "@/domain/essais";
+import { maddDuMot } from "@/domain/frise";
 import { instantMesure, type Melodie } from "@/domain/melodie";
 import { phonetiqueMot } from "@/domain/phonetique";
 import { lettresLourdes, reglesDuMot, type ContexteMot, type RegleMot } from "@/domain/reglesMot";
@@ -32,7 +44,11 @@ import {
   phonetiqueCachee,
   type Entrainement,
 } from "@/domain/recital";
+import { signesApresLesMots } from "@/domain/signesArret";
 import { carteVerset, partagerCarte } from "./carteVerset";
+import { FicheRecital } from "./FicheRecital";
+import { FriseMots } from "./FriseMots";
+import { useMotsAMots } from "./motsAMots";
 import type { EtatMelodie } from "./melodie";
 import { CALAGE_MAX_MS, useReglagesRecital, type ReglagesRecital } from "./reglagesRecital";
 import { useTraduction } from "./traduction";
@@ -92,7 +108,26 @@ export function ModeRecital(props: Props) {
   const [panneau, setPanneau] = useState(false);
   // Répéter le verset : le lecteur le rejoue au lieu de passer au suivant (aucun « fin » n'est alors envoyé).
   const [boucle, setBoucle] = useState(false);
+  const [vitesse, setVitesse] = useState(1);
   const lecteurAudio = props.audio;
+  // Vitesse d'écoute : un facteur sur la vitesse du lecteur, rendue telle quelle à la fermeture. Le lecteur
+  // remet sa propre vitesse à chaque nouveau fichier : on réapplique la nôtre à ce moment-là.
+  useEffect(() => {
+    const a = lecteurAudio.current;
+    if (!a) return;
+    const base = a.playbackRate;
+    const appliquer = () => {
+      const cible = base * vitesse;
+      if (Math.abs(a.playbackRate - cible) > 0.001) a.playbackRate = cible;
+    };
+    appliquer();
+    const evenements = ["play", "playing", "loadeddata", "ratechange"] as const;
+    for (const e of evenements) a.addEventListener(e, appliquer);
+    return () => {
+      for (const e of evenements) a.removeEventListener(e, appliquer);
+      a.playbackRate = base;
+    };
+  }, [vitesse, lecteurAudio]);
   useEffect(() => {
     const a = lecteurAudio.current;
     if (a) a.loop = boucle;
@@ -169,7 +204,9 @@ export function ModeRecital(props: Props) {
         {...props}
         reglages={reglages}
         boucle={boucle}
-        onBoucle={() => setBoucle((b) => !b)}
+        onBoucle={setBoucle}
+        vitesse={vitesse}
+        onVitesse={() => setVitesse((v) => VITESSES[(VITESSES.indexOf(v) + 1) % VITESSES.length]!)}
       />
 
       {panneau ? (
@@ -186,6 +223,13 @@ export function ModeRecital(props: Props) {
     document.body,
   );
 }
+
+/** Vitesses d'écoute proposées, dans l'ordre où le bouton les fait défiler. */
+const VITESSES = [1, 0.75, 0.5, 1.25];
+const libelleVitesse = (v: number) => `${String(v).replace(".", ",")}×`;
+
+/** Répétition : rien, le verset en boucle, le choix des deux mots qui bornent un passage, ou ce passage en boucle. */
+type Repetition = "non" | "verset" | "choix" | "passage";
 
 /** Le contenu d'un verset : repart de zéro (mots touchés, voix de l'élève) à chaque nouveau verset. */
 function VersetRecitalAffiche({
@@ -207,7 +251,15 @@ function VersetRecitalAffiche({
   reglages,
   boucle,
   onBoucle,
-}: Props & { reglages: ReglagesRecital; boucle: boolean; onBoucle: () => void }) {
+  vitesse,
+  onVitesse,
+}: Props & {
+  reglages: ReglagesRecital;
+  boucle: boolean;
+  onBoucle: (actif: boolean) => void;
+  vitesse: number;
+  onVitesse: () => void;
+}) {
   const traduction = useTraduction(
     lecture,
     verset?.sourate ?? null,
@@ -224,10 +276,16 @@ function VersetRecitalAffiche({
   const [marques, setMarques] = useState<ReadonlySet<number>>(new Set());
   /** Dernier mot touché : sa règle de tajwid reste affichée quand la lecture est à l'arrêt. */
   const [dernierTouche, setDernierTouche] = useState<number | null>(null);
+  const [repetition, setRepetition] = useState<Repetition>(boucle ? "verset" : "non");
+  /** Mots qui bornent le passage répété ; `fin` reste null tant que le second n'est pas choisi. */
+  const [bornes, setBornes] = useState<{ debut: number; fin: number | null } | null>(null);
+  const [fiche, setFiche] = useState(false);
 
   const mots = useMemo(() => {
     if (!verset) return [];
-    const bruts = decouperMots(verset.texte).filter((m) => m.mot !== null);
+    const morceaux = decouperMots(verset.texte);
+    const bruts = morceaux.filter((m) => m.mot !== null);
+    const arrets = signesApresLesMots(morceaux);
     // Le tajwid suit les mêmes mots que le texte ; au moindre doute (nombre différent), on s'en passe.
     const parMot = verset.tajwid ? motsTajwid(verset.tajwid) : null;
     const segments = parMot && parMot.length === bruts.length ? parMot : null;
@@ -235,6 +293,8 @@ function VersetRecitalAffiche({
       n: m.mot as number,
       texte: m.texte,
       segments: segments?.[i] ?? null,
+      madd: maddDuMot(segments?.[i] ?? null),
+      arret: arrets[i] ?? null,
       // Les repères et la phonétique suivent le texte Hafs.
       phonetique:
         lecture === "hafs"
@@ -273,13 +333,27 @@ function VersetRecitalAffiche({
   };
   // Un glissement horizontal sur les mots change de verset ; il ne compte alors ni comme un toucher ni comme un appui long.
   const balayage = useRef<{ x: number; y: number; deplace: boolean } | null>(null);
+  // Toucher un mot : on s'y place ; pendant le choix d'un passage à répéter, le toucher pose une borne.
+  const toucher = (n: number) => {
+    setTouches((t) => new Set(t).add(n));
+    setDernierTouche(n);
+    let cible = n;
+    if (repetition === "choix") {
+      if (!bornes) setBornes({ debut: n, fin: null });
+      else {
+        const debut = Math.min(bornes.debut, n);
+        setBornes({ debut, fin: Math.max(bornes.debut, n) });
+        setRepetition("passage");
+        cible = debut; // on repart du début du passage
+      }
+    }
+    onMot(cible);
+  };
   const finAppui = (n: number) => {
     const etaitLongue = appui.current.longue;
     annulerAppui();
     if (etaitLongue || balayage.current?.deplace) return;
-    setTouches((t) => new Set(t).add(n));
-    setDernierTouche(n);
-    onMot(n);
+    toucher(n);
   };
 
   const jouerOuPause = () => {
@@ -314,6 +388,40 @@ function VersetRecitalAffiche({
     const i = ENTRAINEMENTS.indexOf(entrainement);
     setEntrainement(ENTRAINEMENTS[(i + 1) % ENTRAINEMENTS.length]!);
   };
+  const cyclerRepetition = () => {
+    setBornes(null);
+    if (repetition === "non") {
+      setRepetition("verset");
+      onBoucle(true);
+    } else if (repetition === "verset") {
+      setRepetition("choix");
+      onBoucle(false);
+    } else setRepetition("non");
+  };
+  const plage = bornes ? { debut: bornes.debut, fin: bornes.fin ?? bornes.debut } : null;
+  // Passage en boucle : dès que le dernier mot est dit, on revient au premier.
+  useEffect(() => {
+    if (repetition !== "passage" || !bornes || bornes.fin === null || !reperes) return;
+    const premier = reperes.find((r) => r.mot === bornes.debut);
+    const dernier = reperes.find((r) => r.mot === bornes.fin);
+    if (!premier || !dernier) return;
+    let image = 0;
+    const veiller = () => {
+      const a = audio.current;
+      if (a && !a.paused && a.currentTime * 1000 >= dernier.fin - 30) a.currentTime = premier.debut / 1000;
+      image = requestAnimationFrame(veiller);
+    };
+    image = requestAnimationFrame(veiller);
+    return () => cancelAnimationFrame(image);
+  }, [repetition, bornes, reperes, audio]);
+
+  const motsAMots = useMotsAMots(
+    lecture,
+    verset?.sourate ?? null,
+    verset && verset.n > 0 ? verset.n : null,
+    mots.length,
+    reglages.motAMot || fiche,
+  );
   const afficherCourbe = reglages.courbe;
   const etiquettes = reglages.phonetique ? mots : mots.map((m) => ({ ...m, phonetique: "" }));
 
@@ -338,6 +446,23 @@ function VersetRecitalAffiche({
   }, [mots, motFocus]);
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
   const motActif = mot;
+  const rangFocus = mots.findIndex((x) => x.n === motFocus);
+  const focus = rangFocus >= 0 ? mots[rangFocus]! : null;
+  const ficheMot = focus
+    ? {
+        texte: focus.texte,
+        phonetique: focus.phonetique,
+        sens: motsAMots?.mots[rangFocus] || null,
+        regles,
+        madd: focus.madd,
+        arret: focus.arret,
+      }
+    : null;
+  const legendeFrise = focus?.arret
+    ? `${focus.arret.lettre} · ${focus.arret.libelle} : ${focus.arret.aide}`
+    : focus?.madd
+      ? `Madd : ${focus.madd.temps}`
+      : null;
 
   // Le filet sous le mot récité se remplit au rythme du mot (variable CSS --p, image par image).
   useEffect(() => {
@@ -439,6 +564,7 @@ function VersetRecitalAffiche({
                 data-etat={e}
                 data-cache={arabeMasque ? "oui" : undefined}
                 data-revoir={revoir ? "oui" : undefined}
+                data-boucle={plage && m.n >= plage.debut && m.n <= plage.fin ? "oui" : undefined}
                 onPointerDown={() => debutAppui(m.texte, m.n)}
                 onPointerUp={() => finAppui(m.n)}
                 onPointerLeave={annulerAppui}
@@ -447,9 +573,7 @@ function VersetRecitalAffiche({
                 onKeyDown={(ev) => {
                   if (ev.key === "Enter" || ev.key === " ") {
                     ev.preventDefault();
-                    setTouches((t) => new Set(t).add(m.n));
-                    setDernierTouche(m.n);
-                    onMot(m.n);
+                    toucher(m.n);
                   }
                 }}
                 aria-label={
@@ -468,10 +592,34 @@ function VersetRecitalAffiche({
                     {m.phonetique}
                   </span>
                 ) : null}
+                {reglages.motAMot && motsAMots?.mots[rang] && !arabeMasque ? (
+                  <span className="recital-sens" lang="fr" dir="ltr">
+                    {motsAMots.mots[rang]}
+                  </span>
+                ) : null}
               </button>
             );
           })}
         </div>
+
+        {reglages.frise ? (
+          <>
+            <FriseMots
+              reperes={reperes}
+              mots={mots}
+              audio={audio}
+              joue={joue}
+              mot={mot}
+              passage={plage}
+              onMot={toucher}
+            />
+            {reperes ? (
+              <p className="recital-frise-legende" role="status">
+                {legendeFrise ?? "Chaque bloc est un mot : sa largeur est sa durée."}
+              </p>
+            ) : null}
+          </>
+        ) : null}
 
         {afficherCourbe ? (
           <CourbeMelodie
@@ -484,6 +632,13 @@ function VersetRecitalAffiche({
             joue={joue}
             calage={reglages.calage / 1000}
           />
+        ) : null}
+
+        {repetition === "choix" ? (
+          <p className="recital-entrainement" role="status">
+            <Repeat size={14} aria-hidden="true" />
+            {bornes ? "Touche le dernier mot du passage" : "Touche le premier mot du passage à répéter"}
+          </p>
         ) : null}
 
         {entrainement !== "normal" ? (
@@ -531,6 +686,17 @@ function VersetRecitalAffiche({
             <button
               type="button"
               className="recital-outil"
+              onClick={() => setFiche(true)}
+              aria-label="Comprendre ce verset : le mot, son sens, le contexte"
+            >
+              <BookOpen size={16} aria-hidden="true" />
+              Comprendre
+            </button>
+          ) : null}
+          {verset && verset.n > 0 ? (
+            <button
+              type="button"
+              className="recital-outil"
               onClick={partager}
               disabled={carte === "creation"}
               aria-label="Partager ce verset en image"
@@ -546,11 +712,30 @@ function VersetRecitalAffiche({
         <button
           type="button"
           className="recital-boucle"
-          aria-pressed={boucle}
-          onClick={onBoucle}
-          aria-label={boucle ? "Ne plus répéter le verset" : "Répéter le verset"}
+          aria-pressed={repetition !== "non"}
+          onClick={cyclerRepetition}
+          aria-label={
+            repetition === "non"
+              ? "Répéter : le verset en boucle"
+              : repetition === "verset"
+                ? "Répéter : choisir un passage du verset"
+                : "Ne plus répéter"
+          }
         >
-          <Repeat1 size={20} aria-hidden="true" />
+          {repetition === "verset" ? (
+            <Repeat1 size={18} aria-hidden="true" />
+          ) : (
+            <Repeat size={18} aria-hidden="true" />
+          )}
+          <small>
+            {repetition === "non"
+              ? "Répéter"
+              : repetition === "verset"
+                ? "Verset"
+                : repetition === "choix"
+                  ? "Choisis…"
+                  : "Passage"}
+          </small>
         </button>
         <button type="button" onClick={onPrecedent} aria-label="Verset précédent">
           <SkipBack size={26} aria-hidden="true" />
@@ -567,8 +752,28 @@ function VersetRecitalAffiche({
         <button type="button" onClick={onSuivant} aria-label="Verset suivant">
           <SkipForward size={26} aria-hidden="true" />
         </button>
-        <span className="recital-commandes-vide" aria-hidden="true" />
+        <button
+          type="button"
+          className="recital-vitesse"
+          onClick={onVitesse}
+          aria-label={`Vitesse d’écoute ${libelleVitesse(vitesse)}. Changer`}
+        >
+          <b>{libelleVitesse(vitesse)}</b>
+          <small>Vitesse</small>
+        </button>
       </div>
+
+      {fiche && verset && verset.n > 0 ? (
+        <FicheRecital
+          lecture={lecture}
+          sourate={verset.sourate}
+          n={verset.n}
+          nomLatin={verset.nomLatin}
+          mot={ficheMot}
+          sourceMots={motsAMots?.source ?? null}
+          onFermer={() => setFiche(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -693,7 +898,7 @@ function PanneauRecital({
   onFermer: () => void;
 }) {
   const interrupteur = (
-    cle: "phonetique" | "traduction" | "courbe" | "tajwid" | "explications",
+    cle: "phonetique" | "motAMot" | "traduction" | "frise" | "courbe" | "tajwid" | "explications",
     libelle: string,
   ) => (
     <label className="recital-ligne">
@@ -722,7 +927,9 @@ function PanneauRecital({
           </button>
         </header>
         {interrupteur("phonetique", "Phonétique sous chaque mot")}
+        {interrupteur("motAMot", "Sens de chaque mot (français)")}
         {interrupteur("traduction", "Traduction française")}
+        {interrupteur("frise", "Frise des mots (durées, madd, arrêts)")}
         {interrupteur("courbe", "Courbe de l’intonation")}
         {reglages.courbe ? (
           <div className="recital-ligne recital-calage">

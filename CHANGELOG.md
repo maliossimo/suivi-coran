@@ -9,6 +9,20 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.95.0] — 2026-12-06
+
+### Ajouté
+
+- Mode récital : frise des mots (chaque mot a la largeur de sa durée dans la récitation, le mot dit se remplit en direct, un toucher y replace la lecture), avec la durée des madd (2, 4-5, 6 temps) sous les mots et les signes d'arrêt (م, لا, ج, صلى, قلى…) au-dessus, expliqués dans une ligne sous la frise.
+- Mode récital : sens français de chaque mot sous sa phonétique (source Quran.com, via `/api/coran/mots` ; rien ne s'affiche si la source ne répond pas).
+- Mode récital : bouton « Comprendre » (fiche du mot : sens, règles, durée du madd, signe d'arrêt ; contexte : verset d'avant, verset d'après et explication du verset).
+- Mode récital : « Répéter » fait défiler verset en boucle → passage à choisir (premier et dernier mot) → arrêt ; bouton « Vitesse » (1×, 0,75×, 0,5×, 1,25×).
+- Réglages du récital : interrupteurs « Sens de chaque mot » et « Frise des mots ».
+
+### Modifié
+
+- Mode récital : la courbe d'intonation n'est plus affichée par défaut ; elle s'active dans les réglages.
+
 ## [1.94.0] — 2026-12-06
 
 ### Corrigé

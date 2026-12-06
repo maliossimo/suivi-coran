@@ -20412,3 +20412,282 @@ button.recital-mot[data-revoir="oui"]::after {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- 1.95.0 : frise des mots, sens des mots, « Comprendre », répétition d'un passage, vitesse ---------- */
+.recital .recital-frise {
+  flex: none;
+  margin: 2px 4px 0;
+  padding: 9px 6px 2px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.recital .recital-frise-piste {
+  position: relative;
+  height: 64px;
+}
+.recital .recital-bloc {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--x) * 100%);
+  width: calc(var(--l) * 100%);
+  container-type: inline-size;
+}
+.recital .recital-bloc-mot {
+  position: absolute;
+  top: 17px;
+  right: 1px;
+  left: 1px;
+  height: 28px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(226, 190, 110, 0.38);
+  border-radius: 7px;
+  background: rgba(226, 190, 110, 0.1);
+  color: rgba(241, 234, 214, 0.85);
+  font: inherit;
+  transition: border-color 0.15s ease;
+}
+.recital .recital-bloc-mot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: calc(var(--p, 0) * 100%);
+  background: linear-gradient(270deg, rgba(226, 190, 110, 0.55), rgba(226, 190, 110, 0.32));
+}
+.recital .recital-bloc[data-etat="actif"] .recital-bloc-mot {
+  border-color: #f6dc94;
+  box-shadow: 0 0 10px rgba(246, 220, 148, 0.55);
+  color: #fff;
+}
+.recital .recital-bloc[data-boucle="oui"] .recital-bloc-mot {
+  outline: 1.5px solid #f6dc94;
+  outline-offset: 1px;
+}
+.recital .recital-bloc-nom {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0 2px;
+  font-size: 9.5px;
+  line-height: 28px;
+  text-align: center;
+  text-overflow: clip;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+@container (max-width: 30px) {
+  .recital .recital-bloc-nom {
+    display: none;
+  }
+}
+.recital .recital-bloc-arret {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-family: "KFGQPC Hafs", var(--font-arabe), serif;
+  font-size: 11px;
+  line-height: 14px;
+  color: #f6dc94;
+}
+.recital .recital-bloc-arret[data-arret="obligatoire"],
+.recital .recital-bloc-arret[data-arret="interdit"] {
+  color: #ff9a8a;
+}
+.recital .recital-bloc-arret[data-arret="permis"],
+.recital .recital-bloc-arret[data-arret="saktah"] {
+  color: #9fd3ff;
+}
+.recital .recital-bloc-arret[data-arret="arreter"],
+.recital .recital-bloc-arret[data-arret="alternatif"] {
+  color: #a8e6a0;
+}
+.recital .recital-bloc-madd {
+  position: absolute;
+  top: 47px;
+  right: 1px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #2f62e6;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 650;
+  line-height: 15px;
+}
+.recital .recital-bloc-madd[data-madd="madd-246"] {
+  background: #4050ff;
+}
+.recital .recital-bloc-madd[data-madd="madd-45"] {
+  background: #5b3fd0;
+}
+.recital .recital-bloc-madd[data-madd="madd-6"] {
+  background: #b03aa8;
+}
+.recital .recital-frise-tete {
+  position: absolute;
+  top: 13px;
+  bottom: 18px;
+  right: calc(var(--t, 0) * 100%);
+  width: 2px;
+  margin-right: -1px;
+  border-radius: 2px;
+  background: #fff1c2;
+  box-shadow: 0 0 8px rgba(246, 220, 148, 0.9);
+  pointer-events: none;
+}
+.recital .recital-frise-legende {
+  flex: none;
+  margin: 0;
+  min-height: 16px;
+  color: rgba(241, 234, 214, 0.78);
+  font-size: 11.5px;
+  line-height: 16px;
+  text-align: center;
+}
+.recital .recital-sens {
+  max-width: 120px;
+  margin-top: 1px;
+  color: rgba(241, 234, 214, 0.72);
+  font-size: 10.5px;
+  font-style: italic;
+  line-height: 1.15;
+  text-align: center;
+}
+.recital .recital-mot[data-boucle="oui"] {
+  box-shadow: inset 0 -2px 0 rgba(246, 220, 148, 0.7);
+}
+
+/* Commandes : répéter / vitesse, avec leur étiquette. */
+.recital .recital-commandes .recital-boucle,
+.recital .recital-commandes .recital-vitesse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 16px;
+  color: rgba(241, 234, 214, 0.78);
+}
+.recital .recital-commandes .recital-boucle small,
+.recital .recital-commandes .recital-vitesse small {
+  font-size: 9.5px;
+  line-height: 1;
+  opacity: 0.85;
+}
+.recital .recital-commandes .recital-vitesse b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Feuille « Comprendre ». */
+.recital-fiche {
+  gap: 10px;
+  max-height: 78%;
+}
+.recital-fiche-onglets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.recital-fiche-onglets button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(241, 234, 214, 0.75);
+  font: inherit;
+  font-size: 14px;
+}
+.recital-fiche-onglets button[aria-selected="true"] {
+  background: rgba(226, 190, 110, 0.22);
+  color: #fff1c2;
+  font-weight: 650;
+}
+.recital-fiche-corps {
+  display: grid;
+  gap: 10px;
+}
+.recital-fiche-arabe {
+  margin: 0;
+  color: #fff1c2;
+  font-family: "KFGQPC Hafs", var(--font-arabe), serif;
+  font-size: 46px;
+  line-height: 1.6;
+  text-align: center;
+}
+.recital-fiche-phonetique {
+  margin: -6px 0 0;
+  color: #e2be6e;
+  font-size: 17px;
+  text-align: center;
+}
+.recital-fiche-sens,
+.recital-fiche-ligne,
+.recital-fiche-contexte {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1ead6;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.recital-fiche-sens > span,
+.recital-fiche-ligne > span:first-child,
+.recital-fiche-contexte > span {
+  color: #e2be6e;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.recital-fiche-sens {
+  font-size: 18px;
+}
+.recital-fiche-signe {
+  font-size: 22px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.recital-fiche-contexte small,
+.recital-fiche-source {
+  color: rgba(241, 234, 214, 0.6);
+  font-size: 11.5px;
+}
+.recital-fiche-source a {
+  color: inherit;
+  text-decoration: underline;
+}
+.recital-fiche-regles {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recital-fiche-regles .recital-regle {
+  justify-content: flex-start;
+  text-align: left;
+}
+.recital-fiche-vide {
+  margin: 0;
+  padding: 14px 4px;
+  color: rgba(241, 234, 214, 0.75);
+  text-align: center;
+}
