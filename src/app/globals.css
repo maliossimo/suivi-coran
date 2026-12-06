@@ -20475,11 +20475,11 @@ button.recital-mot[data-revoir="oui"]::after {
   font-size: 9.5px;
   line-height: 28px;
   text-align: center;
-  text-overflow: clip;
+  text-overflow: ellipsis;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
-@container (max-width: 30px) {
+@container (max-width: 44px) {
   .recital .recital-bloc-nom {
     display: none;
   }
@@ -20690,4 +20690,7 @@ button.recital-mot[data-revoir="oui"]::after {
   padding: 14px 4px;
   color: rgba(241, 234, 214, 0.75);
   text-align: center;
+}
+.recital .recital-mots {
+  padding-bottom: 6px;
 }

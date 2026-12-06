@@ -9,6 +9,13 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.95.1] — 2026-12-06
+
+### Corrigé
+
+- Mode récital : le mot à mot s'affichait en anglais (Quran.com répond en anglais sans identifiants) ; il n'apparaît plus que s'il est en français (identifiants `QF_CLIENT_ID` et `QF_CLIENT_SECRET` à renseigner côté serveur, voir `.env.example`).
+- Mode récital : le mot récité n'est plus coupé en bas quand la frise et la courbe sont affichées ensemble (l'arabe s'adapte) ; la courbe reste éteinte pour les réglages enregistrés avant la frise ; les noms trop longs dans la frise sont masqués ou abrégés au lieu d'être tronqués.
+
 ## [1.95.0] — 2026-12-06
 
 ### Ajouté

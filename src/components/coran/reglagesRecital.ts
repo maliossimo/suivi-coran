@@ -45,8 +45,9 @@ function lire(compteId: string): ReglagesRecital {
     return {
       phonetique: b.phonetique !== false,
       traduction: b.traduction !== false,
-      // La courbe d'intonation n'est plus montrée par défaut : elle s'active dans les réglages.
-      courbe: b.courbe === true,
+      // La courbe d'intonation n'est plus montrée par défaut : elle s'active dans les réglages (les réglages
+      // enregistrés avant la frise gardent donc la courbe éteinte).
+      courbe: b.frise === undefined ? false : b.courbe === true,
       frise: b.frise !== false,
       motAMot: b.motAMot !== false,
       taille: b.taille === 0 || b.taille === 2 ? b.taille : 1,
