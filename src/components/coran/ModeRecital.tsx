@@ -20,6 +20,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent,
   type RefObject,
 } from "react";
@@ -162,6 +163,9 @@ export function ModeRecital(props: Props) {
           </p>
         ) : null}
         <p className="recital-recitateur">Récitation : {props.nomRecitateur}</p>
+        <span className="recital-ornement" aria-hidden="true">
+          <i />
+        </span>
       </header>
 
       <VersetRecitalAffiche
@@ -398,6 +402,7 @@ function VersetRecitalAffiche({
                 type="button"
                 key={m.n}
                 className="recital-mot"
+                style={{ "--i": m.n } as CSSProperties}
                 data-etat={e}
                 data-cache={arabeMasque ? "oui" : undefined}
                 data-revoir={revoir ? "oui" : undefined}
@@ -509,7 +514,7 @@ function VersetRecitalAffiche({
                 ) : (
                   <Music size={16} aria-hidden="true" />
                 )}
-                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire" : "Ma mélodie"}
+                {voix.etat === "enregistre" ? "Arrêter" : voix.melodie ? "Refaire" : "Compare ma voix"}
               </button>
             </>
           ) : null}
@@ -547,6 +552,7 @@ function VersetRecitalAffiche({
           onClick={jouerOuPause}
           aria-label={joue ? "Mettre en pause" : "Lire"}
         >
+          <AnneauLecture audio={audio} joue={joue} />
           {joue ? <Pause size={30} aria-hidden="true" /> : <Play size={30} aria-hidden="true" />}
         </button>
         <button type="button" onClick={onSuivant} aria-label="Verset suivant">
@@ -554,6 +560,55 @@ function VersetRecitalAffiche({
         </button>
       </div>
     </>
+  );
+}
+
+const CIRCONFERENCE = 2 * Math.PI * 29;
+
+/**
+ * Anneau de progression autour du bouton lecture ; la même progression alimente le fin trait doré en haut de l'écran
+ * (variable CSS `--progres` du récital). Mis à jour image par image, sans repasser par React.
+ */
+function AnneauLecture({ audio, joue }: { audio: RefObject<HTMLAudioElement | null>; joue: boolean }) {
+  const trait = useRef<SVGCircleElement>(null);
+  useEffect(() => {
+    let image = 0;
+    const dessiner = () => {
+      const lecteur = audio.current;
+      const duree =
+        lecteur && Number.isFinite(lecteur.duration) && lecteur.duration > 0 ? lecteur.duration : 0;
+      const part = duree && lecteur ? Math.min(1, lecteur.currentTime / duree) : 0;
+      trait.current?.setAttribute("stroke-dashoffset", String(CIRCONFERENCE * (1 - part)));
+      trait.current?.closest<HTMLElement>(".recital")?.style.setProperty("--progres", String(part));
+    };
+    const boucle = () => {
+      dessiner();
+      if (joue) image = requestAnimationFrame(boucle);
+    };
+    boucle();
+    const lecteur = audio.current;
+    lecteur?.addEventListener("seeked", dessiner);
+    lecteur?.addEventListener("loadedmetadata", dessiner);
+    return () => {
+      cancelAnimationFrame(image);
+      lecteur?.removeEventListener("seeked", dessiner);
+      lecteur?.removeEventListener("loadedmetadata", dessiner);
+    };
+  }, [audio, joue]);
+  return (
+    <svg className="recital-anneau" viewBox="0 0 64 64" aria-hidden="true">
+      <circle className="recital-anneau-fond" cx="32" cy="32" r="29" />
+      <circle
+        ref={trait}
+        className="recital-anneau-trait"
+        cx="32"
+        cy="32"
+        r="29"
+        strokeDasharray={CIRCONFERENCE}
+        strokeDashoffset={CIRCONFERENCE}
+        transform="rotate(-90 32 32)"
+      />
+    </svg>
   );
 }
 
@@ -978,6 +1033,10 @@ function CourbeMelodie({
   }
   return (
     <figure className="recital-courbe">
+      <span className="recital-badge" data-joue={joue ? "oui" : undefined}>
+        <i aria-hidden="true" />
+        {joue ? "Mélodie en direct" : "Mélodie du récitateur"}
+      </span>
       <svg
         viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
         role="img"

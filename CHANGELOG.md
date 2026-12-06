@@ -9,6 +9,18 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.92.0] — 2026-12-06
+
+### Amélioré
+
+- Mode récital, finitions haut de gamme : fin trait doré de progression en haut de l'écran et anneau de progression autour du bouton lecture, titre de sourate en dégradé or avec ornement, mots qui apparaissent en cascade, mot récité mis en projecteur (halo, léger agrandissement, filet qui brille), courbe sur une carte en verre dépoli avec pastille « Mélodie en direct », boutons en verre doré. Animations coupées si l'appareil demande moins de mouvement.
+
+## [1.91.1] — 2026-12-06
+
+### Amélioré
+
+- Mode récital : le bouton « Ma mélodie » devient « Compare ma voix », plus clair sur ce qu'il fait (enregistrer sa récitation pour la comparer à celle du récitateur).
+
 ## [1.91.0] — 2026-12-06
 
 ### Amélioré
