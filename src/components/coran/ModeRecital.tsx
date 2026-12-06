@@ -13,7 +13,16 @@ import {
   Square,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   decouperMots,
@@ -206,8 +215,9 @@ function VersetRecitalAffiche({
   const [info, setInfo] = useState<string | null>(null);
   const [carte, setCarte] = useState<"repos" | "creation">("repos");
   /** Mots marqués pendant cette visite (en plus de ceux déjà à revoir). */
-  /** Règles dont l'explication est ouverte (d'un toucher sur leur nom). */
-  const [explique, setExplique] = useState<ReadonlySet<string>>(new Set());
+  /** Règle dont l'explication est affichée (d'un toucher sur sa pastille). */
+  const [regleOuverte, setRegleOuverte] = useState<string | null>(null);
+  const motsRef = useRef<HTMLDivElement>(null);
   const [marques, setMarques] = useState<ReadonlySet<number>>(new Set());
   /** Dernier mot touché : sa règle de tajwid reste affichée quand la lecture est à l'arrêt. */
   const [dernierTouche, setDernierTouche] = useState<number | null>(null);
@@ -338,11 +348,45 @@ function VersetRecitalAffiche({
     return [...colorees, ...lues];
   }, [mots, motFocus]);
   const avecTajwid = reglages.tajwid && mots.some((m) => m.segments);
+  const motActif = mot;
+
+  // Un très long verset défile dans sa zone : le mot récité y reste en vue, le reste de l'écran ne bouge pas.
+  useEffect(() => {
+    const zone = motsRef.current;
+    const el = zone?.querySelector<HTMLElement>('[data-etat="actif"]');
+    if (!zone || !el) return;
+    const hors =
+      el.offsetTop < zone.scrollTop || el.offsetTop + el.offsetHeight > zone.scrollTop + zone.clientHeight;
+    if (hors)
+      zone.scrollTo({ top: el.offsetTop - zone.clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
+  }, [motActif]);
 
   return (
     <>
+      {avecTajwid ? (
+        <div className="recital-tajwid-zone">
+          <div className="recital-tajwid" role="status" aria-live="polite">
+            <span className="recital-tajwid-etiquette">Tajwid</span>
+            {regles.map((f) => (
+              <div key={f.libelle} className={`recital-regle tj-fond-${f.cle}`}>
+                <button
+                  type="button"
+                  className="recital-regle-nom"
+                  aria-expanded={regleOuverte === f.libelle}
+                  onClick={() => setRegleOuverte((o) => (o === f.libelle ? null : f.libelle))}
+                >
+                  {f.libelle}
+                </button>
+              </div>
+            ))}
+          </div>
+          {regles.find((f) => f.libelle === regleOuverte) ? (
+            <p className="recital-regle-info">{regles.find((f) => f.libelle === regleOuverte)!.aide}</p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="recital-corps">
-        <div className="recital-mots" lang="ar" dir="rtl">
+        <div className="recital-mots" lang="ar" dir="rtl" ref={motsRef}>
           {mots.map((m, rang) => {
             const e = etat(m.n);
             const vu = touches.has(m.n) || e === "actif" || e === "dit";
@@ -405,37 +449,6 @@ function VersetRecitalAffiche({
             comparaison={comparaison}
             onEffacer={voix.effacer}
           />
-        ) : null}
-
-        {avecTajwid ? (
-          <div className="recital-regles" role="status" aria-live="polite">
-            {regles.map((f) => {
-              const ouverte = reglages.explications || explique.has(f.libelle);
-              return (
-                <div
-                  key={f.libelle}
-                  className={`recital-regle tj-fond-${f.cle}`}
-                  data-ouverte={ouverte ? "oui" : undefined}
-                >
-                  <button
-                    type="button"
-                    className="recital-regle-nom"
-                    aria-expanded={ouverte}
-                    onClick={() =>
-                      setExplique((e) => {
-                        const n = new Set(e);
-                        if (!n.delete(f.libelle)) n.add(f.libelle);
-                        return n;
-                      })
-                    }
-                  >
-                    {f.libelle}
-                  </button>
-                  {ouverte ? <span className="recital-regle-aide">{f.aide}</span> : null}
-                </div>
-              );
-            })}
-          </div>
         ) : null}
 
         {entrainement !== "normal" ? (
@@ -638,9 +651,6 @@ function PanneauRecital({
         {interrupteur("traduction", "Traduction française")}
         {interrupteur("courbe", "Courbe de la mélodie")}
         {interrupteur("tajwid", "Couleurs et règles du tajwid")}
-        {reglages.tajwid
-          ? interrupteur("explications", "Expliquer chaque règle (sinon : toucher son nom)")
-          : null}
         {reglages.tajwid ? (
           <details className="recital-legende-tajwid">
             <summary>Légende des règles</summary>
@@ -721,7 +731,7 @@ function PanneauRecital({
 }
 
 const LARGEUR = 320;
-const HAUTEUR = 196;
+const HAUTEUR = 172;
 const MARGE = { gauche: 58, droite: 10, haut: 12, bas: 46 };
 /** Lignes (hauteur en pixels du dessin) des noms sous la courbe : ils se répartissent pour ne pas se chevaucher. */
 const LIGNES_NOMS = [HAUTEUR - 31, HAUTEUR - 20, HAUTEUR - 9];
@@ -816,6 +826,7 @@ function CourbeMelodie({
   const point = useRef<SVGCircleElement>(null);
   const halo = useRef<SVGCircleElement>(null);
   const rogne = useRef<SVGRectElement>(null);
+  const lecture = useRef<SVGTextElement>(null);
   const identifiant = useId().replace(/:/g, "");
 
   const forme = useMemo(() => {
@@ -832,8 +843,12 @@ function CourbeMelodie({
       MARGE.haut + (1 - (ton - bas) / (haut - bas)) * (HAUTEUR - MARGE.haut - MARGE.bas);
     const fond = HAUTEUR - MARGE.bas;
     const lignes = Array.from({ length: Math.floor(haut) + 1 }, (_, k) => k).filter((k) => k <= haut);
+    // Demi-tons : un repère très discret entre deux tons, pour lire la hauteur plus finement.
+    const fines = lignes.map((k) => k + 0.5).filter((k) => k <= haut);
     return {
       duree,
+      amplitude: Math.max(...valeurs) - Math.min(...valeurs),
+      fines,
       x,
       y,
       lignes,
@@ -882,7 +897,7 @@ function CourbeMelodie({
       }
       return null;
     };
-    const placer = () => {
+    const dessiner = () => {
       const lecteur = audio.current;
       const maintenant = performance.now();
       let t = lecteur?.currentTime ?? 0;
@@ -900,6 +915,8 @@ function CourbeMelodie({
       }
       const ton = tonA(t);
       if (ton !== null) {
+        const texte = `${t.toFixed(1).replace(".", ",")} s · ${ton >= 0 ? "+" : ""}${ton.toFixed(1).replace(".", ",")} ton${Math.abs(ton) >= 1.95 ? "s" : ""}`;
+        if (lecture.current && lecture.current.textContent !== texte) lecture.current.textContent = texte;
         const cible = forme.y(ton);
         dernierY = enCours ? dernierY + (cible - dernierY) * 0.35 : cible;
       }
@@ -911,11 +928,30 @@ function CourbeMelodie({
         e?.setAttribute("cx", String(px));
         e?.setAttribute("cy", String(dernierY));
       }
+    };
+    const placer = () => {
+      dessiner();
       if (joue) image = requestAnimationFrame(placer);
     };
     placer();
-    return () => cancelAnimationFrame(image);
+    // Un saut dans l'audio (toucher la courbe, un mot, le curseur) repositionne le point même à l'arrêt.
+    const lecteur = audio.current;
+    lecteur?.addEventListener("seeked", dessiner);
+    return () => {
+      cancelAnimationFrame(image);
+      lecteur?.removeEventListener("seeked", dessiner);
+    };
   }, [forme, melodie, audio, joue]);
+
+  // Toucher ou glisser le doigt sur la courbe déplace la lecture à cet instant.
+  const aller = (e: { clientX: number; currentTarget: SVGSVGElement }) => {
+    const lecteur = audio.current;
+    if (!lecteur || !forme) return;
+    const boite = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - boite.left) / boite.width) * LARGEUR;
+    const part = (px - MARGE.gauche) / (LARGEUR - MARGE.gauche - MARGE.droite);
+    lecteur.currentTime = Math.max(0, Math.min(1, part)) * forme.duree;
+  };
 
   if (!forme) {
     const horsLigne = typeof navigator !== "undefined" && !navigator.onLine;
@@ -942,7 +978,28 @@ function CourbeMelodie({
   }
   return (
     <figure className="recital-courbe">
-      <svg viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`} role="img" aria-label="Courbe de la mélodie de la voix">
+      <svg
+        viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`}
+        role="img"
+        aria-label="Courbe de la mélodie de la voix (toucher pour se déplacer dans la récitation)"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          aller(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons) aller(e);
+        }}
+      >
+        {forme.fines.map((k) => (
+          <line
+            key={`f${k}`}
+            className="recital-grille-fine"
+            x1={MARGE.gauche}
+            x2={LARGEUR - MARGE.droite}
+            y1={forme.y(k)}
+            y2={forme.y(k)}
+          />
+        ))}
         {forme.lignes.map((k) => (
           <g key={k}>
             <line
@@ -1020,6 +1077,17 @@ function CourbeMelodie({
           />
         </g>
         {forme.voix ? <path className="recital-trace recital-trace-voix" d={forme.voix.chemin} /> : null}
+        {reperes?.map((r) => (
+          <line
+            key={r.mot}
+            className="recital-repere"
+            x1={forme.x(r.debut / 1000)}
+            x2={forme.x(r.debut / 1000)}
+            y1={HAUTEUR - MARGE.bas}
+            y2={HAUTEUR - MARGE.bas + 4}
+          />
+        ))}
+        <text className="recital-lecture" ref={lecture} x={LARGEUR - MARGE.droite} y="8" textAnchor="end" />
         <line className="recital-curseur" ref={curseur} y1={MARGE.haut} y2={HAUTEUR - MARGE.bas} />
         <circle className="recital-halo" ref={halo} r="9" />
         <circle className="recital-point" ref={point} r="4" />
@@ -1029,6 +1097,14 @@ function CourbeMelodie({
           </text>
         ))}
       </svg>
+      <p className="recital-stats">
+        <span>
+          Amplitude <b>{forme.amplitude.toFixed(1).replace(".", ",")} tons</b>
+        </span>
+        <span>
+          Durée <b>{forme.duree.toFixed(1).replace(".", ",")} s</b>
+        </span>
+      </p>
       {voix || enregistre ? (
         <figcaption className="recital-legende">
           <span className="recital-legende-or">Récitateur</span>
