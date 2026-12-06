@@ -811,7 +811,6 @@ const LIGNES_NOMS = [HAUTEUR - 31, HAUTEUR - 20, HAUTEUR - 9];
 
 interface Trace {
   chemin: string;
-  aire: string;
 }
 
 /** Une suite de points reliée par des courbes douces (le trait passe par le milieu de chaque côté). */
@@ -829,19 +828,19 @@ function lisse(p: readonly [number, number][]): string {
   return d;
 }
 
-/** Le trait (et le ruban dessous) de la courbe ; un silence de plus de 8 mesures (0,2 s) coupe le trait. */
+/** Le trait de la courbe entre t0 et t1 (secondes) ; un silence de plus de 8 mesures (0,2 s) coupe le trait. */
 function tracer(
   m: Melodie,
-  duree: number,
+  t0: number,
+  t1: number,
   x: (t: number) => number,
   y: (ton: number) => number,
-  fond: number,
 ): Trace {
   const suites: [number, number][][] = [];
   let courante: [number, number][] = [];
   let trou = 99;
   m.tons.forEach((ton, i) => {
-    if (ton === null || i * m.pas > duree) {
+    if (ton === null || i * m.pas < t0 || i * m.pas > t1) {
       trou++;
       return;
     }
@@ -855,18 +854,13 @@ function tracer(
   });
   if (courante.length) suites.push(courante);
   let chemin = "";
-  let aire = "";
   for (const p of suites) {
     if (p.length < 4) continue; // les bribes trop courtes sont des parasites
     const [x0, y0] = p[0]!;
-    const xn = p[p.length - 1]![0];
     const corps = lisse(p);
     chemin += `M${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}`;
-    // Un ruban sous le trait (et non une aire jusqu'au fond) : pas de grands blocs verticaux aux extrémités.
-    const dessous = p.map(([px, py]) => [px, Math.min(fond, py + 26)] as [number, number]).reverse();
-    aire += `M${x0.toFixed(1)} ${y0.toFixed(1)} ${corps}L${xn.toFixed(1)} ${dessous[0]![1].toFixed(1)} ${lisse(dessous)}Z `;
   }
-  return { chemin, aire };
+  return { chemin };
 }
 
 /** La courbe de la hauteur de la voix, avec un point lumineux qui suit la récitation. */
@@ -899,26 +893,40 @@ function CourbeMelodie({
     const valeurs = melodie.tons.filter((t): t is number => t !== null);
     if (valeurs.length < 4) return null;
     const duree = melodie.tons.length * melodie.pas;
+    // Fenêtre de temps : de juste avant la première voix (ou le premier mot) à juste après la dernière, pour que la
+    // récitation remplisse tout le graphique au lieu de flotter entre deux silences.
+    const instants = melodie.tons.flatMap((t, i) => (t === null ? [] : [i * melodie.pas]));
+    const premier = instants[Math.floor(instants.length * 0.01)]!;
+    const dernier = instants[Math.max(0, Math.ceil(instants.length * 0.99) - 1)]!;
+    const debutMots = reperes?.length ? Math.min(...reperes.map((r) => r.debut)) / 1000 : premier;
+    const finMots = reperes?.length ? Math.max(...reperes.map((r) => r.fin)) / 1000 : dernier;
+    let t0 = Math.max(0, Math.min(premier, debutMots) - 0.3);
+    let t1 = Math.min(duree, Math.max(dernier, finMots) + 0.3);
+    if (t1 - t0 < 1.5) {
+      t0 = Math.max(0, Math.min(t0, duree - 1.5));
+      t1 = Math.min(duree, t0 + 1.5);
+    }
     const tous = valeurs;
     const bas = Math.min(-0.6, Math.min(...tous) - 0.2);
     const haut = Math.max(2.5, Math.ceil(Math.max(...tous) + 0.3));
-    const x = (t: number) => MARGE.gauche + (t / duree) * (LARGEUR - MARGE.gauche - MARGE.droite);
+    const x = (t: number) => MARGE.gauche + ((t - t0) / (t1 - t0)) * (LARGEUR - MARGE.gauche - MARGE.droite);
     const y = (ton: number) =>
       MARGE.haut + (1 - (ton - bas) / (haut - bas)) * (HAUTEUR - MARGE.haut - MARGE.bas);
-    const fond = HAUTEUR - MARGE.bas;
     const lignes = Array.from({ length: Math.floor(haut) + 1 }, (_, k) => k).filter((k) => k <= haut);
     // Demi-tons : un repère très discret entre deux tons, pour lire la hauteur plus finement.
     const fines = lignes.map((k) => k + 0.5).filter((k) => k <= haut);
     return {
       duree,
+      t0,
+      t1,
       amplitude: Math.max(...valeurs) - Math.min(...valeurs),
       fines,
       x,
       y,
       lignes,
-      ...tracer(melodie, duree, x, y, fond),
+      ...tracer(melodie, t0, t1, x, y),
     };
-  }, [melodie]);
+  }, [melodie, reperes]);
 
   // Noms sous la courbe : la phonétique de chaque mot, à l'instant où il commence, répartie sur trois lignes
   // pour que tous les mots s'affichent sans se chevaucher.
@@ -983,7 +991,7 @@ function CourbeMelodie({
         const cible = forme.y(ton);
         dernierY = enCours ? dernierY + (cible - dernierY) * 0.35 : cible;
       }
-      const px = forme.x(Math.min(t, forme.duree));
+      const px = forme.x(Math.max(forme.t0, Math.min(t, forme.t1)));
       curseur.current?.setAttribute("x1", String(px));
       curseur.current?.setAttribute("x2", String(px));
       rogne.current?.setAttribute("width", String(Math.max(0, px - MARGE.gauche)));
@@ -1013,7 +1021,7 @@ function CourbeMelodie({
     const boite = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - boite.left) / boite.width) * LARGEUR;
     const part = (px - MARGE.gauche) / (LARGEUR - MARGE.gauche - MARGE.droite);
-    lecteur.currentTime = Math.max(0, Math.min(1, part)) * forme.duree;
+    lecteur.currentTime = forme.t0 + Math.max(0, Math.min(1, part)) * (forme.t1 - forme.t0);
   };
 
   if (!forme) {
@@ -1082,10 +1090,6 @@ function CourbeMelodie({
           </g>
         ))}
         <defs>
-          <linearGradient id={`rc-aire-${identifiant}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#e2be6e" stopOpacity="0.32" />
-            <stop offset="1" stopColor="#e2be6e" stopOpacity="0" />
-          </linearGradient>
           <linearGradient
             id={`rc-trait-${identifiant}`}
             gradientUnits="userSpaceOnUse"
@@ -1109,12 +1113,6 @@ function CourbeMelodie({
             <rect ref={rogne} x={MARGE.gauche} y="0" width="0" height={HAUTEUR} />
           </clipPath>
         </defs>
-        <path
-          key={`aire-${forme.aire.length}`}
-          className="recital-aire"
-          d={forme.aire}
-          fill={`url(#rc-aire-${identifiant})`}
-        />
         <path
           key={`avenir-${forme.chemin.length}`}
           className="recital-trace recital-trace-avenir"
