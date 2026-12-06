@@ -21,7 +21,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";

@@ -4,13 +4,7 @@
  */
 
 export type CleArret =
-  | "obligatoire"
-  | "interdit"
-  | "permis"
-  | "continuer"
-  | "arreter"
-  | "alternatif"
-  | "saktah";
+  "obligatoire" | "interdit" | "permis" | "continuer" | "arreter" | "alternatif" | "saktah";
 
 export interface SigneArret {
   cle: CleArret;
