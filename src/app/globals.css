@@ -20762,3 +20762,126 @@ button.recital-mot[data-revoir="oui"]::after {
   width: 48px;
   height: 48px;
 }
+
+/* ---------- 1.98.0 : finition du mode récital ---------- */
+.recital .recital-frise {
+  border: 1px solid rgba(226, 190, 110, 0.16);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(226, 190, 110, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 28px -14px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+}
+.recital .recital-bloc-mot {
+  border-radius: 10px;
+  border-color: rgba(226, 190, 110, 0.3);
+  background: linear-gradient(180deg, rgba(226, 190, 110, 0.14), rgba(226, 190, 110, 0.05));
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    opacity 0.25s ease;
+}
+.recital .recital-bloc-mot::before {
+  background: linear-gradient(270deg, rgba(246, 220, 148, 0.7), rgba(226, 190, 110, 0.3));
+  box-shadow: -6px 0 14px rgba(246, 220, 148, 0.45);
+}
+.recital .recital-bloc[data-etat="dit"] .recital-bloc-mot {
+  border-color: rgba(226, 190, 110, 0.5);
+  background: linear-gradient(180deg, rgba(226, 190, 110, 0.3), rgba(226, 190, 110, 0.16));
+}
+.recital .recital-bloc[data-etat="a-venir"] .recital-bloc-mot {
+  opacity: 0.72;
+}
+.recital .recital-bloc[data-etat="actif"] .recital-bloc-mot {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 0 0 1px rgba(246, 220, 148, 0.5),
+    0 0 18px rgba(246, 220, 148, 0.6),
+    0 8px 14px -6px rgba(0, 0, 0, 0.7);
+}
+.recital .recital-frise-tete {
+  background: linear-gradient(180deg, transparent, #fff6d6 12%, #fff6d6 88%, transparent);
+  box-shadow:
+    0 0 10px rgba(246, 220, 148, 0.95),
+    0 0 26px rgba(246, 220, 148, 0.5);
+}
+.recital .recital-bloc-regle {
+  box-shadow:
+    inset 0 0 0 1px var(--c, #e2be6e),
+    0 2px 6px -2px color-mix(in srgb, var(--c, #e2be6e) 60%, transparent);
+  letter-spacing: 0.02em;
+}
+.recital .recital-bloc-arret {
+  background: rgba(10, 24, 19, 0.75);
+  box-shadow: 0 0 8px -2px currentColor;
+}
+.recital .recital-pastille {
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.recital .recital-pastille:active {
+  transform: scale(0.95);
+}
+.recital .recital-pastille[data-actif="oui"] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--c, #e2be6e),
+    0 0 12px -2px color-mix(in srgb, var(--c, #e2be6e) 70%, transparent);
+}
+.recital .recital-courbe {
+  border: 1px solid rgba(226, 190, 110, 0.16);
+  background:
+    radial-gradient(110% 80% at 50% 0%, rgba(226, 190, 110, 0.09), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.012));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px -16px rgba(0, 0, 0, 0.75);
+}
+.recital .recital-mot[data-etat="actif"] .recital-arabe {
+  text-shadow:
+    0 0 14px rgba(246, 220, 148, 0.55),
+    0 0 32px rgba(246, 220, 148, 0.25);
+}
+.recital .recital-commandes button {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+.recital .recital-commandes button:active {
+  transform: scale(0.93);
+}
+.recital .recital-commandes .recital-lecture {
+  box-shadow:
+    0 10px 26px -8px rgba(226, 190, 110, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+@keyframes recital-souffle {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(246, 220, 148, 0.5),
+      0 0 14px rgba(246, 220, 148, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(246, 220, 148, 0.7),
+      0 0 24px rgba(246, 220, 148, 0.75);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recital .recital-bloc[data-etat="actif"] .recital-bloc-mot {
+    animation: recital-souffle 1.8s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recital .recital-bloc-mot,
+  .recital .recital-pastille,
+  .recital .recital-commandes button {
+    transition: none;
+  }
+}
