@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { melodieDe, melodieDepuisHz, reduireDeMoitie } from "./melodie";
+import { instantMesure, melodieDe, melodieDepuisHz, reduireDeMoitie } from "./melodie";
 
 /** Une voix synthétique : un son à 200 Hz, puis à 300 Hz, puis du silence. */
 function signal(frequence: number): Float32Array {
@@ -49,5 +49,19 @@ describe("melodieDepuisHz", () => {
     const hz = [...Array(8).fill(200), ...Array(4).fill(224), ...Array(8).fill(200)];
     const { tons } = melodieDepuisHz(hz);
     expect(Math.max(...(tons.filter((t) => t !== null) as number[]))).toBeGreaterThan(0.7);
+  });
+});
+
+describe("instantMesure", () => {
+  it("place le début de la voix au bon instant (à 30 ms près)", () => {
+    // 1 s de silence puis une voix à 200 Hz : la courbe doit démarrer vers 1,0 s, ni avant ni après.
+    const frequence = 16_000;
+    const x = new Float32Array(frequence * 3);
+    for (let i = frequence; i < x.length; i++) x[i] = 0.5 * Math.sin((2 * Math.PI * 200 * i) / frequence);
+    const m = melodieDe(reduireDeMoitie(x), 8_000);
+    const premier = m.tons.findIndex((t) => t !== null);
+    const dernier = m.tons.length - 1 - [...m.tons].reverse().findIndex((t) => t !== null);
+    expect(Math.abs(instantMesure(m, premier) - 1.0)).toBeLessThan(0.03);
+    expect(Math.abs(instantMesure(m, dernier) - 3.0)).toBeLessThan(0.06);
   });
 });

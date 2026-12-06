@@ -5,6 +5,12 @@
 
 /** Une mesure toutes les 25 ms. */
 export const PAS_MELODIE_S = 0.025;
+/**
+ * Une mesure est calculée sur 32 ms d'audio qui commencent à son instant nominal : sa vraie place dans le temps
+ * est le milieu de cette fenêtre. Sans ce décalage, la courbe aurait 16 ms d'avance sur le son.
+ */
+export const DECALAGE_MELODIE_S = 0.016;
+
 /** Voix humaine : de 70 à 500 Hz. */
 const F_MIN = 70;
 const F_MAX = 500;
@@ -17,6 +23,8 @@ const MESURES_MIN = 3;
 export interface Melodie {
   /** Durée entre deux mesures (secondes). */
   pas: number;
+  /** Instant (secondes) de la première mesure ; 0 si absent. */
+  decalage?: number;
   /** Hauteur de chaque mesure en tons au-dessus de la note de base ; null quand la voix ne chante pas (silence, souffle). */
   tons: (number | null)[];
 }
@@ -101,6 +109,9 @@ export function hauteursHz(x: Float32Array, frequence: number): number[] {
   return resultat;
 }
 
+/** Instant (secondes) de la mesure `i` : le milieu de la fenêtre d'audio qui l'a produite. */
+export const instantMesure = (m: Melodie, i: number) => (m.decalage ?? 0) + i * m.pas;
+
 const mediane = (valeurs: number[]) => {
   const tri = [...valeurs].sort((p, q) => p - q);
   return tri[Math.floor(tri.length / 2)]!;
@@ -112,7 +123,8 @@ const mediane = (valeurs: number[]) => {
  */
 export function melodieDepuisHz(hz: readonly number[]): Melodie {
   const voisees = hz.filter((f) => f > 0);
-  if (voisees.length < 4) return { pas: PAS_MELODIE_S, tons: hz.map(() => null) };
+  if (voisees.length < 4)
+    return { pas: PAS_MELODIE_S, decalage: DECALAGE_MELODIE_S, tons: hz.map(() => null) };
   const triees = [...voisees].sort((p, q) => p - q);
   const base = triees[Math.floor(triees.length * 0.1)]!;
 
@@ -160,7 +172,7 @@ export function melodieDepuisHz(hz: readonly number[]): Melodie {
     const moyenne = voisins.reduce((a, b) => a + b, 0) / voisins.length;
     return Math.round((moyenne / 2) * 100) / 100; // 1 ton = 2 demi-tons
   });
-  return { pas: PAS_MELODIE_S, tons };
+  return { pas: PAS_MELODIE_S, decalage: DECALAGE_MELODIE_S, tons };
 }
 
 /** Mélodie complète d'un enregistrement (échantillons mono à `frequence` Hz). */

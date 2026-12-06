@@ -22,7 +22,7 @@ import {
   type SegmentTajwid,
 } from "@/domain/coran";
 import { squeletteMot } from "@/domain/essais";
-import type { Melodie } from "@/domain/melodie";
+import { instantMesure, type Melodie } from "@/domain/melodie";
 import { phonetiqueMot } from "@/domain/phonetique";
 import { lettresLourdes, reglesDuMot, type ContexteMot, type RegleMot } from "@/domain/reglesMot";
 import {
@@ -34,7 +34,7 @@ import {
 } from "@/domain/recital";
 import { carteVerset, partagerCarte } from "./carteVerset";
 import type { EtatMelodie } from "./melodie";
-import { useReglagesRecital, type ReglagesRecital } from "./reglagesRecital";
+import { CALAGE_MAX_MS, useReglagesRecital, type ReglagesRecital } from "./reglagesRecital";
 import { useTraduction } from "./traduction";
 
 export interface VersetRecital {
@@ -482,6 +482,7 @@ function VersetRecitalAffiche({
             mots={etiquettes}
             audio={audio}
             joue={joue}
+            calage={reglages.calage / 1000}
           />
         ) : null}
 
@@ -723,6 +724,36 @@ function PanneauRecital({
         {interrupteur("phonetique", "Phonétique sous chaque mot")}
         {interrupteur("traduction", "Traduction française")}
         {interrupteur("courbe", "Courbe de l’intonation")}
+        {reglages.courbe ? (
+          <div className="recital-ligne recital-calage">
+            <span>
+              Calage de la courbe
+              <small>Si elle devance le son, augmente ; si elle est en retard, diminue.</small>
+            </span>
+            <span className="recital-calage-boutons">
+              <button
+                type="button"
+                aria-label="Diminuer le calage de 20 millisecondes"
+                disabled={reglages.calage <= -CALAGE_MAX_MS}
+                onClick={() => modifier({ calage: Math.max(-CALAGE_MAX_MS, reglages.calage - 20) })}
+              >
+                −
+              </button>
+              <output aria-live="polite">
+                {reglages.calage > 0 ? "+" : ""}
+                {reglages.calage} ms
+              </output>
+              <button
+                type="button"
+                aria-label="Augmenter le calage de 20 millisecondes"
+                disabled={reglages.calage >= CALAGE_MAX_MS}
+                onClick={() => modifier({ calage: Math.min(CALAGE_MAX_MS, reglages.calage + 20) })}
+              >
+                +
+              </button>
+            </span>
+          </div>
+        ) : null}
         {interrupteur("tajwid", "Couleurs et règles du tajwid")}
         {reglages.tajwid ? (
           <details className="recital-legende-tajwid">
@@ -840,7 +871,7 @@ function tracer(
   let courante: [number, number][] = [];
   let trou = 99;
   m.tons.forEach((ton, i) => {
-    if (ton === null || i * m.pas < t0 || i * m.pas > t1) {
+    if (ton === null || instantMesure(m, i) < t0 || instantMesure(m, i) > t1) {
       trou++;
       return;
     }
@@ -849,7 +880,7 @@ function tracer(
       courante = [];
     }
     // Un point sur deux suffit : le trait est lissé, le tremblement disparaît.
-    if (courante.length === 0 || i % 2 === 0) courante.push([x(i * m.pas), y(ton)]);
+    if (courante.length === 0 || i % 2 === 0) courante.push([x(instantMesure(m, i)), y(ton)]);
     trou = 0;
   });
   if (courante.length) suites.push(courante);
@@ -872,6 +903,7 @@ function CourbeMelodie({
   mots,
   audio,
   joue,
+  calage,
 }: {
   melodie: Melodie | null;
   etat: EtatMelodie;
@@ -880,6 +912,8 @@ function CourbeMelodie({
   mots: { n: number; phonetique: string }[];
   audio: RefObject<HTMLAudioElement | null>;
   joue: boolean;
+  /** Retard de la courbe sur l'horloge de l'audio (secondes). */
+  calage: number;
 }) {
   const curseur = useRef<SVGLineElement>(null);
   const point = useRef<SVGCircleElement>(null);
@@ -895,7 +929,7 @@ function CourbeMelodie({
     const duree = melodie.tons.length * melodie.pas;
     // Fenêtre de temps : de juste avant la première voix (ou le premier mot) à juste après la dernière, pour que la
     // récitation remplisse tout le graphique au lieu de flotter entre deux silences.
-    const instants = melodie.tons.flatMap((t, i) => (t === null ? [] : [i * melodie.pas]));
+    const instants = melodie.tons.flatMap((t, i) => (t === null ? [] : [instantMesure(melodie, i)]));
     const premier = instants[Math.floor(instants.length * 0.01)]!;
     const dernier = instants[Math.max(0, Math.ceil(instants.length * 0.99) - 1)]!;
     const debutMots = reperes?.length ? Math.min(...reperes.map((r) => r.debut)) / 1000 : premier;
@@ -954,10 +988,10 @@ function CourbeMelodie({
     if (!forme || !melodie) return;
     let image = 0;
     let dernierY = forme.y(0);
-    let tAudio = audio.current?.currentTime ?? 0;
+    let tAudio = (audio.current?.currentTime ?? 0) - calage;
     let tHorloge = performance.now();
     const tonA = (t: number): number | null => {
-      const k = t / melodie.pas;
+      const k = (t - (melodie.decalage ?? 0)) / melodie.pas;
       const i = Math.floor(k);
       const a = melodie.tons[i];
       const b = melodie.tons[i + 1];
@@ -971,7 +1005,8 @@ function CourbeMelodie({
     const dessiner = () => {
       const lecteur = audio.current;
       const maintenant = performance.now();
-      let t = lecteur?.currentTime ?? 0;
+      // Calage : le son met un peu de temps à sortir du téléphone (davantage avec des écouteurs sans fil).
+      let t = (lecteur?.currentTime ?? 0) - calage;
       const enCours = joue && !!lecteur && !lecteur.paused;
       if (enCours && lecteur) {
         if (t !== tAudio) {
@@ -1012,7 +1047,7 @@ function CourbeMelodie({
       cancelAnimationFrame(image);
       lecteur?.removeEventListener("seeked", dessiner);
     };
-  }, [forme, melodie, audio, joue]);
+  }, [forme, melodie, audio, joue, calage]);
 
   // Toucher ou glisser le doigt sur la courbe déplace la lecture à cet instant.
   const aller = (e: { clientX: number; currentTarget: SVGSVGElement }) => {
@@ -1021,7 +1056,7 @@ function CourbeMelodie({
     const boite = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - boite.left) / boite.width) * LARGEUR;
     const part = (px - MARGE.gauche) / (LARGEUR - MARGE.gauche - MARGE.droite);
-    lecteur.currentTime = forme.t0 + Math.max(0, Math.min(1, part)) * (forme.t1 - forme.t0);
+    lecteur.currentTime = forme.t0 + calage + Math.max(0, Math.min(1, part)) * (forme.t1 - forme.t0);
   };
 
   if (!forme) {

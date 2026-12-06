@@ -9,6 +9,16 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.94.0] — 2026-12-06
+
+### Corrigé
+
+- Mode récital : la courbe avait environ 16 ms d'avance sur le son (chaque mesure était placée au début de sa fenêtre d'analyse et non en son milieu) ; le début et la fin de la voix tombent maintenant au bon instant (testé sur un signal synthétique).
+
+### Ajouté
+
+- Réglages du récital : « Calage de la courbe » (par pas de 20 ms, de −400 à +400 ms) pour absorber le retard propre à chaque téléphone ou à des écouteurs sans fil.
+
 ## [1.93.3] — 2026-12-06
 
 ### Corrigé
