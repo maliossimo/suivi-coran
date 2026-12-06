@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.99.0] — 2026-12-06
+
+### Modifié
+
+- Espace élève (fiche, progression, séance, Coran) : finition visuelle des cartes, tuiles et boutons (dégradé chaud, filet de lumière, ombres douces, relief des boutons, tuiles du Coran avec cercle doré, jauges dégradées), arrivée en douceur du contenu et légère élévation au survol ; clair et sombre pris en compte, animations coupées si le téléphone demande moins de mouvement.
+
 ## [1.98.0] — 2026-12-06
 
 ### Modifié

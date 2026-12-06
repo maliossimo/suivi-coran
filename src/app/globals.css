@@ -20885,3 +20885,144 @@ button.recital-mot[data-revoir="oui"]::after {
     transition: none;
   }
 }
+
+/* ---------- 1.99.0 : finition de l'espace élève (fiche, progression, séance, Coran) ---------- */
+/* Cartes : un léger dégradé chaud, un filet de lumière en haut et une ombre plus douce. */
+.semaine,
+.carte-graphique,
+.tuile,
+.carte-coran,
+.carte-eleve {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--or) 6%, var(--carte)), var(--carte) 70%), var(--carte);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+    0 1px 2px rgba(23, 35, 30, 0.05),
+    0 14px 30px -18px rgba(23, 35, 30, 0.28);
+}
+.semaine-entete h2,
+.semaine-entete h3,
+.carte-graphique h2 {
+  letter-spacing: -0.01em;
+}
+.tuile strong,
+.carte-graphique strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+/* Boutons : un relief discret et une réponse nette au toucher. */
+.bouton {
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 14%, var(--vert)), var(--vert));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 18px -10px color-mix(in srgb, var(--vert) 80%, transparent);
+  transition:
+    background 0.15s,
+    transform 0.12s ease,
+    box-shadow 0.2s ease;
+}
+.bouton:hover {
+  background: linear-gradient(180deg, color-mix(in srgb, #fff 8%, var(--vert-fonce)), var(--vert-fonce));
+}
+.bouton:active {
+  transform: translateY(1px) scale(0.99);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+/* Tuiles du Coran : même langage, avec un cercle doré autour de l'icône. */
+.coran-tuile {
+  border: 1px solid color-mix(in srgb, var(--or) 28%, transparent);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--or) 12%, transparent),
+    color-mix(in srgb, var(--vert) 8%, transparent)
+  );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.coran-tuile:active {
+  transform: scale(0.97);
+}
+.coran-tuile svg {
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--or) 18%, transparent);
+  color: var(--or-texte);
+}
+.jauge > span {
+  background: linear-gradient(90deg, var(--vert), color-mix(in srgb, var(--vert) 70%, var(--or)));
+  transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Arrivée en douceur du contenu, puis légère élévation au survol sur écran à souris. */
+@keyframes espace-arrivee {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .espace > :nth-child(-n + 6) {
+    animation: espace-arrivee 0.45s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  }
+  .espace > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .espace > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .espace > :nth-child(4) {
+    animation-delay: 150ms;
+  }
+  .espace > :nth-child(5) {
+    animation-delay: 200ms;
+  }
+  .espace > :nth-child(6) {
+    animation-delay: 250ms;
+  }
+}
+@media (hover: hover) {
+  .semaine,
+  .carte-graphique,
+  .tuile,
+  .carte-eleve,
+  .coran-tuile {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.25s ease;
+  }
+  .semaine:hover,
+  .carte-graphique:hover,
+  .tuile:hover,
+  .carte-eleve:hover,
+  .coran-tuile:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent),
+      0 2px 4px rgba(23, 35, 30, 0.06),
+      0 20px 34px -18px rgba(23, 35, 30, 0.34);
+  }
+}
+/* Thème sombre : pas de filet blanc, des ombres plus profondes. */
+:root[data-theme="sombre"] .semaine,
+:root[data-theme="sombre"] .carte-graphique,
+:root[data-theme="sombre"] .tuile,
+:root[data-theme="sombre"] .carte-coran,
+:root[data-theme="sombre"] .carte-eleve {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 30px -16px rgba(0, 0, 0, 0.7);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) .semaine,
+  :root:not([data-theme="clair"]) .carte-graphique,
+  :root:not([data-theme="clair"]) .tuile,
+  :root:not([data-theme="clair"]) .carte-coran,
+  :root:not([data-theme="clair"]) .carte-eleve {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 14px 30px -16px rgba(0, 0, 0, 0.7);
+  }
+}
