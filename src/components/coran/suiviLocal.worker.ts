@@ -29,7 +29,7 @@ export type MessageDuSuivi =
   | {
       type: "couverts";
       id: number;
-      couverts: [number, number] | null;
+      couverts: [number, number, string] | null;
       ms: number;
       ok: boolean;
       raison?: string;
@@ -102,7 +102,9 @@ async function entendre(son: Float32Array, riwaya: string): Promise<string | nul
 
 async function suivre(son: Float32Array, reference: Reference, depuis: number, riwaya: string) {
   const entendu = await entendre(son, riwaya);
-  return entendu === null ? null : couverts(entendu, reference, depuis);
+  if (entendu === null) return null;
+  const [a, b] = couverts(entendu, reference, depuis);
+  return [a, b, entendu] as [number, number, string];
 }
 
 self.onmessage = (e: MessageEvent<MessageVersSuivi>) => {
