@@ -19,9 +19,12 @@ const LEAD = Math.round(FREQ_MEL * 0.4); // comme le serveur : 0,4 s de silence 
 
 export type MessageVersSuivi =
   | { type: "charger" }
-  | { type: "suivre"; id: number; son: Float32Array; reference: Reference; depuis: number; riwaya: string };
+  | { type: "suivre"; id: number; son: Float32Array; reference: Reference; depuis: number; riwaya: string }
+  /** Seulement écrire en lettres ce qui est entendu (récitation libre : on ne sait pas encore où l'on est). */
+  | { type: "entendre"; id: number; son: Float32Array; riwaya: string };
 export type MessageDuSuivi =
   | { type: "pret" }
+  | { type: "entendu"; id: number; texte: string | null; ms: number; ok: boolean; raison?: string }
   | { type: "echec"; raison: string }
   | {
       type: "couverts";
@@ -77,7 +80,8 @@ async function charger(): Promise<void> {
   });
 }
 
-async function suivre(son: Float32Array, reference: Reference, depuis: number, riwaya: string) {
+/** Ce que le modèle entend dans ce son, écrit en lettres ; null s'il n'est pas prêt ou si le son est trop court. */
+async function entendre(son: Float32Array, riwaya: string): Promise<string | null> {
   if (!session) return null;
   const audio = new Float32Array(son.length + 2 * LEAD);
   audio.set(son, LEAD);
@@ -93,8 +97,12 @@ async function suivre(son: Float32Array, reference: Reference, depuis: number, r
   });
   const lp = sorties[session.outputNames[0]!]!;
   const [, instants, symboles] = lp.dims as [number, number, number];
-  const entendu = decoderCtc(lp.data as Float32Array, instants, symboles);
-  return couverts(entendu, reference, depuis);
+  return decoderCtc(lp.data as Float32Array, instants, symboles);
+}
+
+async function suivre(son: Float32Array, reference: Reference, depuis: number, riwaya: string) {
+  const entendu = await entendre(son, riwaya);
+  return entendu === null ? null : couverts(entendu, reference, depuis);
 }
 
 self.onmessage = (e: MessageEvent<MessageVersSuivi>) => {
@@ -108,6 +116,21 @@ self.onmessage = (e: MessageEvent<MessageVersSuivi>) => {
     return;
   }
   const debut = performance.now();
+  if (m.type === "entendre") {
+    entendre(m.son, m.riwaya).then(
+      (texte) => envoyer({ type: "entendu", id: m.id, texte, ms: performance.now() - debut, ok: true }),
+      (err: unknown) =>
+        envoyer({
+          type: "entendu",
+          id: m.id,
+          texte: null,
+          ms: performance.now() - debut,
+          ok: false,
+          raison: err instanceof Error ? err.message : String(err),
+        }),
+    );
+    return;
+  }
   suivre(m.son, m.reference, m.depuis, m.riwaya).then(
     (c) => envoyer({ type: "couverts", id: m.id, couverts: c, ms: performance.now() - debut, ok: true }),
     (err: unknown) =>
