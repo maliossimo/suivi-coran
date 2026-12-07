@@ -21167,3 +21167,64 @@ button.recital-mot[data-revoir="oui"]::after {
 .similaire-suite {
   opacity: 0.5;
 }
+
+/* ---------- 1.101.0 : réciter librement ---------- */
+.recitation-libre {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px 24px;
+  text-align: center;
+  border: 1px solid color-mix(in srgb, var(--or) 30%, transparent);
+  border-radius: var(--rayon-carte, 18px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--or) 8%, var(--carte)), var(--carte));
+  box-shadow: var(--ombre);
+}
+.recitation-libre h2 {
+  margin: 0;
+  font-size: var(--t-xl, 1.35rem);
+}
+.recitation-libre p {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--texte-doux);
+}
+.recitation-libre small {
+  color: var(--texte-doux);
+  font-size: 0.8rem;
+}
+.recitation-libre .bouton,
+.recitation-libre .bouton-secondaire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+}
+.recitation-libre-micro {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--vert) 12%, transparent);
+  color: var(--vert-texte);
+}
+.recitation-libre-micro > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--or) 28%, transparent);
+  opacity: 0;
+  transition:
+    transform 0.12s ease-out,
+    opacity 0.2s ease;
+}
+.recitation-libre-micro.actif > span {
+  opacity: 1;
+}
+.recitation-libre-micro > svg {
+  position: relative;
+}
