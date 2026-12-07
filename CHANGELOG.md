@@ -9,6 +9,14 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.100.0] — 2026-12-07
+
+### Ajouté
+
+- Lecture du Coran : toucher une lettre colorée du tajwid affiche une bulle avec la règle (nom, en arabe, ce qu'il faut faire) ; un bouton de la bulle ouvre les actions du verset.
+- Lecture du Coran (Hafs) : « Versets proches » dans les actions d'un verset (mutashabihat) : le verset touché est montré sous chaque verset qui lui ressemble, les mots qui changent étant surlignés. Réglage facultatif pour teinter les versets concernés sur la page.
+- Données : Quran_Mutashabihat_Data de Waqar144 (CC0), d'après le travail de Qari Idrees Al Asim.
+
 ## [1.99.0] — 2026-12-06
 
 ### Modifié
