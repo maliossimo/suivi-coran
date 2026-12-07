@@ -15,7 +15,12 @@ const cleSous = (cible: EventTarget | null): string | null =>
  * sur le texte, quel que soit le nombre de versets. Défiler annule l'appui long ;
  * l'appui long n'ouvre ni la sélection du texte ni le menu « copier ».
  */
-export function useAppuiLong(onToucher: (cle: string) => void, onAppuiLong: (cle: string) => void) {
+export function useAppuiLong(
+  onToucher: (cle: string) => void,
+  onAppuiLong: (cle: string) => void,
+  /** Un toucher sur une lettre colorée du tajwid : retourne vrai s'il l'a pris en charge (sinon, le verset s'ouvre). */
+  onLettre?: (cle: string, lettre: Element) => boolean,
+) {
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
   const depart = useRef<{ x: number; y: number } | null>(null);
   const declenche = useRef(false);
@@ -55,7 +60,10 @@ export function useAppuiLong(onToucher: (cle: string) => void, onAppuiLong: (cle
         return;
       }
       const cle = cleSous(e.target);
-      if (cle) onToucher(cle);
+      if (!cle) return;
+      const lettre = e.target instanceof Element ? e.target.closest(".tj") : null;
+      if (lettre && onLettre?.(cle, lettre)) return;
+      onToucher(cle);
     },
     onContextMenu(e: MouseEvent) {
       if (cleSous(e.target)) e.preventDefault();

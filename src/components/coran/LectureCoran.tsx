@@ -74,9 +74,15 @@ import { Astuce } from "@/components/Astuce";
 import { INTERLIGNES, ReglagesCoran, TAILLES, type ChoixMinuterie, type Reglages } from "./ReglagesCoran";
 import type { BlocAffiche, RecitationAffichee } from "./types";
 import { lireApi } from "./lireApi";
+import { BulleTajwid, type BulleOuverte } from "./BulleTajwid";
+import { FeuilleSimilaires } from "./FeuilleSimilaires";
+import indexSimilaires from "@/donnees/coran/mutashabihat-index.json";
 
 // Le mode Réciter (capture du micro, résultat) n'est chargé qu'au premier appui sur « Réciter ».
 const ModeReciter = dynamic(() => import("./ModeReciter").then((m) => m.ModeReciter), { ssr: false });
+
+/** Versets qui ont des versets proches (mutashabihat, Hafs). */
+const VERSETS_SIMILAIRES: ReadonlySet<string> = new Set(indexSimilaires);
 
 const CLE = "coran-reglages";
 const UNE_FOIS: Repetition = { verset: 1, passage: 1 };
@@ -92,6 +98,7 @@ const DEFAUT: Reglages = {
   tajwidEteintes: [],
   mushafLibre: false,
   soulignerARevoir: true,
+  signalerSimilaires: false,
   chiffres: "arabes",
   interligne: 1,
 };
@@ -193,6 +200,13 @@ export function LectureCoran({
       : null,
   );
   const versetChoisi = choix?.cle ?? null;
+  /** Verset dont on regarde les versets proches (mutashabihat), et bulle de la règle de tajwid touchée. */
+  const [similaires, setSimilaires] = useState<string | null>(null);
+  const [bulle, setBulle] = useState<BulleOuverte | null>(null);
+  const fermerBulle = useCallback(() => {
+    setBulle(null);
+    document.querySelector(".tj.tj-choisi")?.classList.remove("tj-choisi");
+  }, []);
   /** Mode caché (mémoriser) : seul le premier mot de chaque ligne (ou verset) reste lisible. */
   const [cache, setCache] = useState(false);
   /** Lignes (« l3 ») ou versets (« 2:255 ») dévoilés d'un toucher en mode caché. */
@@ -302,6 +316,7 @@ export function LectureCoran({
     return () => clearTimeout(t);
   }, [lecture, numeroSourate, base]);
   const avecTajwid = lecture === "hafs" && reglages.tajwid;
+  const signalerSimilaires = lecture === "hafs" && reglages.signalerSimilaires;
   const motsActifs = Boolean(recitation?.mots && reglages.motParMot);
   /** Le mode récital suit les mots même si le surlignage du texte est coupé. */
   const suivreMots = Boolean(recitation?.mots && (reglages.motParMot || recital));
@@ -842,6 +857,19 @@ export function LectureCoran({
       setChoix({ cle, mode: "explication" });
       fermerAstuce();
     },
+    (cle, lettre) => {
+      // Une lettre colorée : la bulle explique la règle ; les actions du verset restent à un toucher de la bulle.
+      if (!avecTajwid) return false;
+      const famille = [...lettre.classList]
+        .filter((c) => c.startsWith("tj-") && c !== "tj-choisi" && c !== "tj-aucune")
+        .map((c) => c.slice(3))[0];
+      if (!famille || reglages.tajwidEteintes.includes(famille)) return false;
+      fermerBulle();
+      lettre.classList.add("tj-choisi");
+      const r = lettre.getBoundingClientRect();
+      setBulle({ cle, famille, x: r.left + r.width / 2, haut: r.top, bas: r.bottom });
+      return true;
+    },
   );
 
   // Marque-pages de cette lecture.
@@ -1212,6 +1240,11 @@ export function LectureCoran({
           retourSensoriel("leger");
         }}
         onAvantEnregistrement={() => audio.current?.pause()}
+        aSimilaires={lecture === "hafs" && versetChoisi !== null && VERSETS_SIMILAIRES.has(versetChoisi)}
+        onSimilaires={(cle) => {
+          setChoix(null);
+          setSimilaires(cle);
+        }}
         onEcouter={(cle) =>
           ecouter(dansLePassage(cle) ? passage : null, dansLePassage(cle) ? repetition : UNE_FOIS, cle)
         }
@@ -1233,6 +1266,16 @@ export function LectureCoran({
         onReglages={() => {
           setChoix(null);
           setOuvert("reglages");
+        }}
+      />
+
+      <FeuilleSimilaires cle={similaires} onFermer={() => setSimilaires(null)} />
+      <BulleTajwid
+        bulle={bulle}
+        onFermer={fermerBulle}
+        onVerset={(cle) => {
+          fermerBulle();
+          setChoix({ cle, mode: "actions" });
         }}
       />
 
@@ -1496,6 +1539,7 @@ export function LectureCoran({
                             fragment={f}
                             aRevoir={aRevoirParVerset.get(cle) ?? null}
                             occidentaux={reglages.chiffres === "occidentaux"}
+                            similaire={signalerSimilaires && VERSETS_SIMILAIRES.has(cle)}
                           />
                         );
                       })}
@@ -1521,6 +1565,7 @@ export function LectureCoran({
                         devoile={devoiles.has(cle)}
                         aRevoir={aRevoirParVerset.get(cle) ?? null}
                         occidentaux={reglages.chiffres === "occidentaux"}
+                        similaire={signalerSimilaires && VERSETS_SIMILAIRES.has(cle)}
                       />
                     );
                   })}
@@ -1670,6 +1715,7 @@ const Verset = memo(function Verset({
   devoile = false,
   aRevoir = null,
   occidentaux = false,
+  similaire = false,
 }: {
   cle: string;
   n: number;
@@ -1687,6 +1733,8 @@ const Verset = memo(function Verset({
   aRevoir?: ReadonlySet<string> | null;
   /** Numéro en chiffres occidentaux (dans un petit cercle) au lieu de la rosace du Mushaf. */
   occidentaux?: boolean;
+  /** Ce verset a des versets proches (mutashabihat) : légèrement teinté. */
+  similaire?: boolean;
 }) {
   const classeMot = (numero: number | null, texteMot: string) =>
     [
@@ -1702,6 +1750,7 @@ const Verset = memo(function Verset({
     actif ? "actif" : "",
     horsPassage ? "hors-passage" : "",
     marque ? "marque" : "",
+    similaire ? "similaire" : "",
   ].join(" ");
   return (
     <span className={classes} data-cle={cle}>

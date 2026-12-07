@@ -5,6 +5,7 @@ import {
   Check,
   CloudDownload,
   CloudOff,
+  Copy,
   Minus,
   Palette,
   Plus,
@@ -42,6 +43,8 @@ export interface Reglages {
   interligne: number;
   /** Mots à revoir (ratés en récitation) : soulignés sur la page, listés dans Réciter et la progression. */
   soulignerARevoir: boolean;
+  /** Versets qui ont des versets proches (mutashabihat) : légèrement teintés sur la page (Hafs). */
+  signalerSimilaires: boolean;
 }
 
 export type ThemeCoran = "auto" | "clair" | "sepia" | "sombre" | "nuit";
@@ -280,6 +283,14 @@ export function ReglagesCoran({
             actif={reglages.soulignerARevoir}
             onChange={(v) => modifier({ soulignerARevoir: v })}
           />
+          {lecture === "hafs" ? (
+            <Interrupteur
+              icone={<Copy size={18} aria-hidden="true" />}
+              libelle="Signaler les versets qui se ressemblent (mutashabihat)"
+              actif={reglages.signalerSimilaires}
+              onChange={(v) => modifier({ signalerSimilaires: v })}
+            />
+          ) : null}
         </div>
       </section>
 
