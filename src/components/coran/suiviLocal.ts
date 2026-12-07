@@ -16,7 +16,7 @@ export type EtatSuiviLocal = "absent" | "chargement" | "pret" | "indisponible";
 export function useSuiviLocal(actif: boolean) {
   const fil = useRef<Worker | null>(null);
   const [etat, setEtat] = useState<EtatSuiviLocal>("absent");
-  const attente = useRef(new Map<number, (c: [number, number] | null) => void>());
+  const attente = useRef(new Map<number, (c: [number, number, string] | null) => void>());
   const attenteTexte = useRef(new Map<number, (t: string | null) => void>());
   const prochain = useRef(1);
   const durees = useRef<number[]>([]);
@@ -88,10 +88,10 @@ export function useSuiviLocal(actif: boolean) {
     [],
   );
 
-  /** Jusqu'où l'élève est arrivé, d'après les dernières secondes (16 kHz, entre -1 et 1). */
+  /** Jusqu'où l'élève est arrivé, d'après les dernières secondes (16 kHz, entre -1 et 1), et ce qui a été entendu. */
   const suivre = useCallback(
     (son: Float32Array, reference: Reference, depuis: number, riwaya: string) =>
-      new Promise<[number, number] | null>((resoudre) => {
+      new Promise<[number, number, string] | null>((resoudre) => {
         const w = fil.current;
         if (!w) return resoudre(null);
         const id = prochain.current++;

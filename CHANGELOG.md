@@ -9,6 +9,14 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.102.0] — 2026-12-07
+
+### Ajouté
+
+- « Réciter » : pendant que tu récites, un mot qui manque ou que tu dis autrement est marqué en orange ; si tu le reprends
+  correctement, la note disparaît toute seule (le jugement complet reste fait à la pause).
+- La plage de versets choisie reste visible pendant l'écoute ; l'appli te prévient quand tu en sors ou quand elle est terminée.
+
 ## [1.101.0] — 2026-12-07
 
 ### Ajouté

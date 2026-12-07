@@ -13,6 +13,7 @@ import { bloquerDefilement } from "@/components/Feuille";
 import { useFermerAuRetour } from "@/components/retour";
 import { retourSensoriel } from "@/components/retourSensoriel";
 import { Selecteur } from "@/components/Selecteur";
+import { fusionnerNotes, noterMots, type NoteDirecte } from "@/domain/notesDirect";
 import { familleTajwid, FAMILLES_TAJWID, motsTajwid, type SegmentTajwid } from "@/domain/coran";
 import { LIBELLE_AVIS } from "@/domain/decoupage";
 import {
@@ -179,6 +180,13 @@ export function ModeReciter({
     motCourant.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [suiviFin]);
   const suivi = useRef({ fin: 0, passage: false });
+  /** Notes provisoires en direct (mot manquant / dit autrement) ; elles s'effacent quand l'élève se reprend. */
+  const notesRef = useRef<ReadonlyMap<number, NoteDirecte>>(new Map());
+  const [notes, setNotes] = useState<ReadonlyMap<number, NoteDirecte>>(new Map());
+  /** Mots dont la note vient de disparaître (l'élève s'est corrigé) : petite animation. */
+  const [corriges, setCorriges] = useState<ReadonlySet<number>>(new Set());
+  /** Écoutes de suite où rien ne ressemble au passage choisi (l'élève est sorti de la plage). */
+  const [horsPlage, setHorsPlage] = useState(0);
   const dialogue = useRef<HTMLDialogElement>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const urlAudio = useRef<string | null>(null);
@@ -334,7 +342,21 @@ export function ModeReciter({
               const son = dernieresSecondesPcm(6);
               if (!son) return;
               const c = await suivreLocalement(son, ref, depuis, lecture);
-              if (seance === file.current.seance) avancer(c);
+              if (seance !== file.current.seance) return;
+              if (c) {
+                avancer([c[0], c[1]]);
+                const f2 = noterMots(c[2], ref, c[0], c[1]);
+                if (f2) {
+                  setHorsPlage(f2.ecart > 0.6 ? (n) => n + 1 : 0);
+                  const { notes: suite2, retirees } = fusionnerNotes(notesRef.current, f2);
+                  notesRef.current = suite2;
+                  setNotes(suite2);
+                  if (retirees.length) {
+                    setCorriges((o) => new Set([...o, ...retirees]));
+                    retourSensoriel("leger");
+                  }
+                }
+              }
               return;
             }
           }
@@ -383,6 +405,10 @@ export function ModeReciter({
   ]);
 
   const recommencer = () => {
+    notesRef.current = new Map();
+    setNotes(new Map());
+    setCorriges(new Set());
+    setHorsPlage(0);
     file.current = {
       jeton: file.current.jeton,
       chaine: Promise.resolve(),
@@ -704,6 +730,8 @@ export function ModeReciter({
               <span
                 className={`reciter-mot ${classeEnDirect(m.analyse?.etat, m.indice < suiviFin)}${
                   reveler && !m.analyse && m.indice >= suiviFin ? " cache" : ""
+                }${enDirect && notes.has(m.indice) ? ` note-${notes.get(m.indice)}` : ""}${
+                  enDirect && corriges.has(m.indice) && !notes.has(m.indice) ? " corrige" : ""
                 }${enDirect && !m.analyse && m.indice === suiviFin - 1 ? " courant" : ""}${
                   enDirect && m.indice === suiviFin && !reveler ? " prochain" : ""
                 }`}
@@ -1127,7 +1155,15 @@ export function ModeReciter({
               </button>
               <span className="tajwid-chrono">{chrono(micro.secondes)}</span>
             </div>
-            <span className="tajwid-consigne">Chaque verset est analysé dès que tu fais une pause.</span>
+            <span className="tajwid-consigne" role="status">
+              {horsPlage >= 3
+                ? `Je ne reconnais plus ce passage : reste dans les versets ${du} à ${au}.`
+                : passage && suiviFin >= passage.length
+                  ? `Fin de la plage (versets ${du} à ${au}) : tu peux t’arrêter.`
+                  : notes.size
+                    ? "Un mot est marqué : reprends-le, la note disparaît si tu le dis bien."
+                    : `Versets ${du} à ${au} · chaque verset est analysé dès que tu fais une pause.`}
+            </span>
           </>
         ) : null}
         {etape === "fin" ? (
