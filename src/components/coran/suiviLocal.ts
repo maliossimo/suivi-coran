@@ -17,6 +17,7 @@ export function useSuiviLocal(actif: boolean) {
   const fil = useRef<Worker | null>(null);
   const [etat, setEtat] = useState<EtatSuiviLocal>("absent");
   const attente = useRef(new Map<number, (c: [number, number] | null) => void>());
+  const attenteTexte = useRef(new Map<number, (t: string | null) => void>());
   const prochain = useRef(1);
   const durees = useRef<number[]>([]);
   /** Le modèle a déjà écouté au moins une fois sans erreur (diagnostic, tests de bout en bout). */
@@ -44,7 +45,14 @@ export function useSuiviLocal(actif: boolean) {
     setEtat("chargement");
     w.onmessage = (e: MessageEvent<MessageDuSuivi>) => {
       const m = e.data;
-      if (m.type === "pret") setEtat("pret");
+      if (m.type === "entendu") {
+        if (!m.ok) {
+          console.warn("[suivi] écoute impossible sur le téléphone :", m.raison);
+          if (++echecs.current >= 3) setEtat("indisponible");
+        }
+        attenteTexte.current.get(m.id)?.(m.texte);
+        attenteTexte.current.delete(m.id);
+      } else if (m.type === "pret") setEtat("pret");
       else if (m.type === "echec") {
         console.warn("[suivi] modèle indisponible sur ce téléphone :", m.raison);
         setEtat("indisponible");
@@ -74,6 +82,8 @@ export function useSuiviLocal(actif: boolean) {
       fil.current = null;
       for (const r of attente.current.values()) r(null);
       attente.current.clear();
+      for (const r of attenteTexte.current.values()) r(null);
+      attenteTexte.current.clear();
     },
     [],
   );
@@ -93,7 +103,22 @@ export function useSuiviLocal(actif: boolean) {
     [],
   );
 
-  return { etat, suivre, essaiReussi };
+  /** Ce que le modèle entend dans ce son (16 kHz, entre -1 et 1), écrit en lettres ; null s'il n'est pas prêt. */
+  const entendre = useCallback(
+    (son: Float32Array, riwaya: string) =>
+      new Promise<string | null>((resoudre) => {
+        const w = fil.current;
+        if (!w) return resoudre(null);
+        const id = prochain.current++;
+        attenteTexte.current.set(id, resoudre);
+        w.postMessage({ type: "entendre", id, son, riwaya } satisfies MessageVersSuivi, [
+          son.buffer as ArrayBuffer,
+        ]);
+      }),
+    [],
+  );
+
+  return { etat, suivre, entendre, essaiReussi };
 }
 
 /** L'écriture attendue du passage (calculée par le serveur une fois), pour situer l'élève sur le téléphone. */

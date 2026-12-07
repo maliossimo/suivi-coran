@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, Flame, Info, Link2, Mic, Timer } from "lucide-react";
+import { AudioWaveform, BarChart3, BookOpen, Flame, Info, Link2, Mic, Timer } from "lucide-react";
 import Link from "next/link";
 import { EnteteEspace } from "@/components/EnteteEspace";
 import { ContinuerLecture } from "@/components/coran/ContinuerLecture";
@@ -196,6 +196,10 @@ export default async function PageCoranEleve() {
             <Mic size={22} aria-hidden="true" />
             <span>Réciter</span>
           </Link>
+          <Link href="/eleve/coran/libre" className="coran-tuile">
+            <AudioWaveform size={22} aria-hidden="true" />
+            <span>Réciter librement</span>
+          </Link>
         </nav>
 
         <details className="coran-aide">
@@ -203,9 +207,10 @@ export default async function PageCoranEleve() {
             <Info size={16} aria-hidden="true" /> À quoi sert chaque outil ?
           </summary>
           <p>
-            Réciter : tu récites à voix haute, l’appli t’écoute et te montre les mots à revoir. Enchaînements
-            : la fin d’un verset que tu connais, tu récites le début du suivant. Lire et écouter : le Coran
-            avec le récitateur de ton choix, la répétition d’un passage et l’écoute hors connexion.
+            Réciter : tu récites à voix haute, l’appli t’écoute et te montre les mots à revoir. Réciter
+            librement : tu récites de mémoire sans choisir la sourate, l’appli retrouve où tu es.
+            Enchaînements : la fin d’un verset que tu connais, tu récites le début du suivant. Lire et écouter
+            : le Coran avec le récitateur de ton choix, la répétition d’un passage et l’écoute hors connexion.
           </p>
           <p>Ta voix n’est jamais enregistrée : seuls ton score et tes mots à revoir sont gardés.</p>
           <p>

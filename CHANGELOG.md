@@ -9,6 +9,12 @@ Toutes les évolutions notables de « Suivi cours Coran ». Numérotation `MAJEU
 Chaque mise en production (PR `main` → `prod`) porte une nouvelle version, décrite ici.
 Elle est publiée automatiquement comme « Release » GitHub (étiquette `vX.Y.Z`).
 
+## [1.101.0] — 2026-12-07
+
+### Ajouté
+
+- Coran : « Réciter librement ». On récite de mémoire sans choisir la sourate : le téléphone écoute, retrouve d'où l'on récite dans tout le Coran (Hafs) d'après la voix seule, puis ouvre « Réciter » à ce verset. Tout se passe dans le téléphone (modèle d'écoute déjà utilisé par « Réciter ») : la voix n'est pas envoyée. Les passages qui se répètent (ex. le refrain d'Ar-Rahman) demandent un peu plus d'écoute. Idée inspirée de Tilawa (tilawa.dev).
+
 ## [1.100.0] — 2026-12-07
 
 ### Ajouté
