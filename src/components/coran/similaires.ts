@@ -25,10 +25,7 @@ function charger(cle: string): Promise<Mutashabihat | null> {
 }
 
 export type EtatSimilaires =
-  | { etat: "chargement" }
-  | { etat: "ok"; donnees: Mutashabihat }
-  | { etat: "vide" }
-  | { etat: "erreur" };
+  { etat: "chargement" } | { etat: "ok"; donnees: Mutashabihat } | { etat: "vide" } | { etat: "erreur" };
 
 /** Versets qui ressemblent au verset `cle` (null : rien à charger). */
 export function useSimilaires(cle: string | null): EtatSimilaires {

@@ -17,11 +17,7 @@ describe("entreesDuVerset", () => {
 
 describe("motsDeVersets", () => {
   it("ne garde que les mots, sans le numéro du verset", () => {
-    expect(motsDeVersets(["بِسْمِ ٱللَّهِ  ١", "ٱلرَّحْمَٰنِ ٢"])).toEqual([
-      "بِسْمِ",
-      "ٱللَّهِ",
-      "ٱلرَّحْمَٰنِ",
-    ]);
+    expect(motsDeVersets(["بِسْمِ ٱللَّهِ  ١", "ٱلرَّحْمَٰنِ ٢"])).toEqual(["بِسْمِ", "ٱللَّهِ", "ٱلرَّحْمَٰنِ"]);
   });
 });
 
