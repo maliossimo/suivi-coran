@@ -1,6 +1,16 @@
 "use client";
 
-import { AudioWaveform, Bookmark, BookOpenText, Mic, Play, Repeat, Repeat1, Settings2 } from "lucide-react";
+import {
+  AudioWaveform,
+  Bookmark,
+  BookOpenText,
+  Copy,
+  Mic,
+  Play,
+  Repeat,
+  Repeat1,
+  Settings2,
+} from "lucide-react";
 import { Feuille } from "@/components/Feuille";
 import type { EtatExplication } from "./explications";
 import { ReciterVerset } from "./ReciterVerset";
@@ -30,6 +40,8 @@ export function ActionsVerset({
   onMarque,
   onReglages,
   onAvantEnregistrement,
+  aSimilaires,
+  onSimilaires,
 }: {
   /** « sourate:verset » ; null : feuille fermée. */
   cle: string | null;
@@ -56,6 +68,9 @@ export function ActionsVerset({
   onMarque: (cle: string) => void;
   onReglages: () => void;
   onAvantEnregistrement: () => void;
+  /** Ce verset a des versets qui lui ressemblent (mutashabihat, Hafs). */
+  aSimilaires: boolean;
+  onSimilaires: (cle: string) => void;
 }) {
   const verset = cle ? Number(cle.split(":")[1]) : 0;
   return (
@@ -115,6 +130,12 @@ export function ActionsVerset({
                   <span>{marque ? "Marqué" : "Marque-page"}</span>
                 </button>
               </>
+            ) : null}
+            {verset && aSimilaires ? (
+              <button type="button" onClick={() => onSimilaires(cle)}>
+                <Copy size={20} aria-hidden="true" />
+                <span>Versets proches</span>
+              </button>
             ) : null}
             {!suivi ? (
               <button type="button" onClick={onReglages}>

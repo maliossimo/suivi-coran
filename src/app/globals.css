@@ -21027,3 +21027,143 @@ button.recital-mot[data-revoir="oui"]::after {
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 14px 30px -16px rgba(0, 0, 0, 0.7);
 }
+
+/* ---------- 1.100.0 : règle de tajwid expliquée au toucher, et versets qui se ressemblent ---------- */
+.bulle-tajwid {
+  position: fixed;
+  z-index: 60;
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  background: #101b2e;
+  color: #fff;
+  box-shadow:
+    0 12px 30px -8px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  animation: bulle-tajwid-entree 0.16s ease-out;
+}
+.bulle-tajwid.dessus {
+  transform: translateY(-100%);
+}
+.bulle-tajwid::after {
+  content: "";
+  position: absolute;
+  left: var(--pointe, 50%);
+  width: 12px;
+  height: 12px;
+  background: #101b2e;
+  transform: translateX(-50%) rotate(45deg);
+}
+.bulle-tajwid.dessus::after {
+  bottom: -5px;
+}
+.bulle-tajwid.dessous::after {
+  top: -5px;
+}
+.bulle-tajwid-titre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.bulle-tajwid-titre b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+}
+.bulle-tajwid-titre span[lang="ar"] {
+  font-size: 1.05rem;
+  opacity: 0.85;
+}
+.bulle-tajwid .tj-pastille {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.bulle-tajwid-aide {
+  margin: 4px 0 0;
+  font-size: 1.02rem;
+  font-weight: 500;
+}
+.bulle-tajwid-verset {
+  margin: 8px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #f0cf7a;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+@keyframes bulle-tajwid-entree {
+  from {
+    opacity: 0;
+    margin-top: 4px;
+  }
+}
+.coran-page .tj.tj-choisi {
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  outline: 2px solid color-mix(in srgb, currentColor 70%, transparent);
+  outline-offset: 1px;
+}
+/* Verset qui a des versets proches : une teinte dorée très légère. */
+.coran-page .coran-verset.similaire {
+  background: color-mix(in srgb, var(--or) 14%, transparent);
+  border-radius: 6px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.similaires {
+  display: grid;
+  gap: 14px;
+}
+.similaires-aide,
+.similaires-source {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}
+.similaire-carte {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ligne);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.similaire-carte + .similaire-carte {
+  margin-top: 10px;
+}
+.similaire-libelle {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vert-texte);
+}
+.similaire-libelle-autre {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ligne);
+  color: var(--or-texte);
+}
+.similaire-mots {
+  margin: 0;
+  font-family: "KFGQPC Hafs", var(--font-arabe), serif;
+  font-size: 1.6rem;
+  line-height: 2.1;
+}
+.similaire-diff {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--or) 38%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--or) 38%, transparent);
+}
+.similaire-suite {
+  opacity: 0.5;
+}
